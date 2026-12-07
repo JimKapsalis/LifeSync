@@ -1,0 +1,6 @@
+{
+  "name": "PulseDay",
+  "description": "All-in-one personal daily life tracker with cloud-synced notes, calendar, daily savings, intermittent fasting timer, weight tracker, and daily habits.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

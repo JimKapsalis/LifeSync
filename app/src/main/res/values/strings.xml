@@ -1,0 +1,24 @@
+<resources>
+    <string name="app_name">PulseDay</string>
+    <string name="nav_today">Today</string>
+    <string name="nav_calendar">Calendar</string>
+    <string name="nav_savings">Savings</string>
+    <string name="nav_wellness">Wellness</string>
+    <string name="nav_notes">Notes</string>
+
+    <string name="storage_local_badge">Local Device Storage</string>
+    <string name="settings_title">Goals &amp; Preferences</string>
+    <string name="cloud_sync_notice_title">Stored Locally on Device</string>
+    <string name="cloud_sync_notice_body">Cloud synchronization via Firebase is currently disabled. Your notes, calendar, savings, fasting, weight, and habits are safely saved on this device.</string>
+
+    <string name="empty_notes_title">Capture your thoughts</string>
+    <string name="empty_notes_subtitle">Jot down quick ideas, reflections, or reminders and pin favorites to your Today hub.</string>
+    <string name="empty_events_title">Clear schedule for this day</string>
+    <string name="empty_events_subtitle">Tap the + button to plan an appointment, reminder, or milestone.</string>
+    <string name="empty_savings_title">Start your daily savings streak</string>
+    <string name="empty_savings_subtitle">Log even small wins—skipped coffee, home-cooked lunch, or daily transfers—and watch them compound.</string>
+    <string name="empty_weight_title">Log your first weigh-in</string>
+    <string name="empty_weight_subtitle">Track gentle progress over time with your trend curve and goal target.</string>
+    <string name="empty_habits_title">Build a daily ritual</string>
+    <string name="empty_habits_subtitle">Add a simple habit like morning walk, reading, or 8h sleep to check off each day.</string>
+</resources>
