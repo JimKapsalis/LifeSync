@@ -3,7 +3,10 @@ package com.example.data
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-class PulseDayRepository(private val dao: PulseDayDao) {
+class PulseDayRepository(
+    private val dao: PulseDayDao,
+    private val onSavingsChanged: (() -> Unit)? = null
+) {
 
     val notes: Flow<List<NoteEntity>> = dao.observeNotes()
     val events: Flow<List<CalendarEventEntity>> = dao.observeEvents()
@@ -43,9 +46,13 @@ class PulseDayRepository(private val dao: PulseDayDao) {
     // Savings
     suspend fun addSavings(entry: SavingsEntryEntity) {
         dao.insertSavings(entry)
+        onSavingsChanged?.invoke()
     }
 
-    suspend fun deleteSavings(id: Long) = dao.deleteSavings(id)
+    suspend fun deleteSavings(id: Long) {
+        dao.deleteSavings(id)
+        onSavingsChanged?.invoke()
+    }
 
     // Fasting
     suspend fun startFast(protocol: String, targetHours: Int, startTimeMillis: Long = System.currentTimeMillis()) {
@@ -105,5 +112,6 @@ class PulseDayRepository(private val dao: PulseDayDao) {
     // Settings
     suspend fun saveSettings(settings: UserSettingsEntity) {
         dao.upsertSettings(settings.copy(id = 1))
+        onSavingsChanged?.invoke()
     }
 }

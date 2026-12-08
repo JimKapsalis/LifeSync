@@ -14,6 +14,10 @@ Track daily savings, intermittent fasting, weight, hydration, habits, calendar e
 ![Min SDK](https://img.shields.io/badge/Min%20SDK-24-4B5563?style=flat-square)
 ![Target SDK](https://img.shields.io/badge/Target%20SDK-36-4B5563?style=flat-square)
 
+<br />
+
+[![Download APK](https://img.shields.io/badge/⬇_Download_APK-PulseDay_v1.0-1B5E4A?style=for-the-badge&logo=android&logoColor=white)](releases/PulseDay-v1.0.apk)
+
 </div>
 
 ---
@@ -63,6 +67,7 @@ Track daily savings, intermittent fasting, weight, hydration, habits, calendar e
 - **Today Hub** — Start every morning with a botanical sunrise banner, live fasting status, daily savings card with instant `+$5` / `+$10` quick-save buttons, hydration counter (`+250ml` / `-250ml`), weight snapshot, customizable daily habits with streaks, upcoming agenda preview, and pinned notes.
 - **Calendar** — Interactive monthly calendar with event and savings indicators, smooth month navigation, one-tap jump to *Today*, and full event creation, editing, and deletion with category tags.
 - **Daily Savings** — Animated circular daily goal ring, one-tap savings presets (e.g., *+$5 Skipped coffee*, *+$12 Packed lunch*), rolling 7-day bar chart, all-time total, savings streak counter, and entry log.
+- **Daily Savings Home Screen Widget** — Interactive Android AppWidget right on your home screen showing today's saved amount, goal progress bar, all-time total, streak badge, one-tap `+$5` / `+$10` quick-save buttons, and direct tap-to-open navigation into Daily Savings (plus a one-tap **Add Widget** button inside the app).
 - **Wellness (Fasting & Weight)**
   - **Intermittent Fasting**: Protocol presets (`14:10`, `16:8`, `18:6`, `20:4`, `OMAD`), live circular countdown ring with breathing glow, real-time metabolic stage insights, and completed fast history.
   - **Weight Tracker**: Target goal comparison, `kg` / `lb` unit toggle, custom Canvas trend chart, and weigh-in history.
@@ -111,12 +116,14 @@ app/src/main/java/com/example/
 │   ├── screens/
 │   │   ├── TodayScreen.kt           # Daily dashboard, hydration & habits
 │   │   ├── CalendarScreen.kt        # Month grid & daily schedule
-│   │   ├── SavingsScreen.kt         # Savings ring, quick-add chips & 7-day chart
+│   │   ├── SavingsScreen.kt         # Savings ring, quick-add chips, 7-day chart & pin-widget action
 │   │   ├── WellnessScreen.kt        # Intermittent fasting timer & weight trend tracker
 │   │   └── NotesScreen.kt           # Searchable, filterable color-tinted notes
 │   └── theme/                       # Material 3 colors, typography (Fraunces / Jakarta / JetBrains Mono)
-└── util/
-    └── DateUtils.kt                 # Local date & duration formatting helpers
+├── util/
+│   └── DateUtils.kt                 # Local date & duration formatting helpers
+└── widget/
+    └── SavingsWidgetProvider.kt     # Interactive Daily Savings Android home screen widget
 ```
 
 ---

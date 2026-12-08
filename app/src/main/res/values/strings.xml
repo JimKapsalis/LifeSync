@@ -21,4 +21,15 @@
     <string name="empty_weight_subtitle">Track gentle progress over time with your trend curve and goal target.</string>
     <string name="empty_habits_title">Build a daily ritual</string>
     <string name="empty_habits_subtitle">Add a simple habit like morning walk, reading, or 8h sleep to check off each day.</string>
+
+    <string name="widget_savings_label">Daily Savings</string>
+    <string name="widget_savings_title">Daily Savings</string>
+    <string name="widget_savings_description">Track today\'s savings goal, streak, and log quick wins straight from your home screen.</string>
+    <string name="widget_all_time_label">All-Time</string>
+    <string name="widget_open_label">Open</string>
+    <string name="widget_quick_add_5_desc">Quick save 5</string>
+    <string name="widget_quick_add_10_desc">Quick save 10</string>
+    <string name="widget_open_savings_desc">Open Daily Savings in PulseDay</string>
+    <string name="pin_widget_button">Add Widget</string>
+    <string name="pin_widget_unsupported">Long-press your home screen and pick PulseDay → Daily Savings to add the widget.</string>
 </resources>

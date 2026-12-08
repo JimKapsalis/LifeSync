@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -85,6 +86,7 @@ fun SavingsScreen(
     onAddSavings: (amount: Double, note: String, category: String) -> Unit,
     onDeleteSavings: (Long) -> Unit,
     onOpenSettings: () -> Unit,
+    onPinSavingsWidget: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val accents = LocalPulseDayAccents.current
@@ -255,14 +257,36 @@ fun SavingsScreen(
                 }
             }
 
-            // Quick Log Chips
+            // Quick Log Chips + Home Widget Pin Action
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = "Quick Add Today",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Quick Add Today",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        AssistChip(
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onPinSavingsWidget()
+                            },
+                            label = { Text(stringResource(R.string.pin_widget_button)) },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.Widgets,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                    tint = accents.savings
+                                )
+                            },
+                            modifier = Modifier.testTag("pin_savings_widget_button")
+                        )
+                    }
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(quickPresets) { (amount, label, cat) ->
                             AssistChip(

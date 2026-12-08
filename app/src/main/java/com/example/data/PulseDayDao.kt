@@ -41,6 +41,9 @@ interface PulseDayDao {
     @Query("SELECT * FROM savings_entries ORDER BY dateKey DESC, timestamp DESC")
     fun observeSavings(): Flow<List<SavingsEntryEntity>>
 
+    @Query("SELECT * FROM savings_entries ORDER BY dateKey DESC, timestamp DESC")
+    suspend fun getAllSavingsOnce(): List<SavingsEntryEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSavings(entry: SavingsEntryEntity): Long
 
@@ -110,6 +113,9 @@ interface PulseDayDao {
     // --- Settings ---
     @Query("SELECT * FROM user_settings WHERE id = 1")
     fun observeSettings(): Flow<UserSettingsEntity?>
+
+    @Query("SELECT * FROM user_settings WHERE id = 1")
+    suspend fun getSettingsOnce(): UserSettingsEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertSettings(settings: UserSettingsEntity)

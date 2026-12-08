@@ -1,6 +1,8 @@
 package com.example
 
+import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -38,6 +40,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,6 +74,7 @@ import com.example.ui.screens.SavingsScreen
 import com.example.ui.screens.TodayScreen
 import com.example.ui.screens.WellnessScreen
 import com.example.ui.theme.PulseDayTheme
+import com.example.widget.SavingsWidgetProvider
 
 private data class PulseNavDestination(
     val route: String,
@@ -91,25 +95,52 @@ private fun routeIndex(route: String?): Int =
     PulseDestinations.indexOfFirst { it.route == route }.takeIf { it >= 0 } ?: 0
 
 class MainActivity : ComponentActivity() {
+    private val pendingTabState = mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingTabState.value = intent?.getStringExtra(EXTRA_OPEN_TAB)
         enableEdgeToEdge()
         setContent {
             PulseDayTheme {
-                PulseDayApp()
+                PulseDayApp(
+                    requestedTab = pendingTabState.value,
+                    onConsumeRequestedTab = { pendingTabState.value = null }
+                )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra(EXTRA_OPEN_TAB)?.let { tab ->
+            pendingTabState.value = tab
+        }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_TAB = "extra_open_tab"
     }
 }
 
 @Composable
-fun PulseDayApp() {
-    val context = LocalContext.current.applicationContext
+fun PulseDayApp(
+    requestedTab: String? = null,
+    onConsumeRequestedTab: () -> Unit = {}
+) {
+    val activityContext = LocalContext.current
+    val context = activityContext.applicationContext
     val haptic = LocalHapticFeedback.current
     val viewModel: PulseDayViewModel = viewModel(
         factory = remember(context) {
             val db = PulseDayDatabase.getInstance(context)
-            PulseDayViewModel.Factory(PulseDayRepository(db.pulseDayDao()))
+            PulseDayViewModel.Factory(
+                PulseDayRepository(
+                    dao = db.pulseDayDao(),
+                    onSavingsChanged = { SavingsWidgetProvider.refreshAll(context) }
+                )
+            )
         }
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -141,6 +172,13 @@ fun PulseDayApp() {
                     restoreState = true
                 }
             }
+        }
+    }
+
+    LaunchedEffect(requestedTab) {
+        if (requestedTab != null && PulseDestinations.any { it.route == requestedTab }) {
+            navigateTo(requestedTab)
+            onConsumeRequestedTab()
         }
     }
 
@@ -271,7 +309,17 @@ fun PulseDayApp() {
                                     viewModel.addSavings(amount, note, category)
                                 },
                                 onDeleteSavings = viewModel::deleteSavings,
-                                onOpenSettings = { showSettings = true }
+                                onOpenSettings = { showSettings = true },
+                                onPinSavingsWidget = {
+                                    val pinned = SavingsWidgetProvider.requestPinWidget(activityContext)
+                                    if (!pinned) {
+                                        Toast.makeText(
+                                            activityContext,
+                                            activityContext.getString(R.string.pin_widget_unsupported),
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                }
                             )
                         }
                         composable("wellness") {
