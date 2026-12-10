@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.CalendarEventEntity
 import com.example.ui.PulseDayUiState
+import com.example.ui.components.ConsistencyHeatmapCard
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.RollingMetricText
 import com.example.ui.components.StaggeredEntrance
@@ -166,6 +167,25 @@ fun CalendarScreen(
                         displayedMonth = m
                     },
                     onSelectDate = { selectedDateKey = it }
+                )
+            }
+
+            // 90-Day Consistency Heatmap (tapping a square selects that day on the calendar)
+            item {
+                ConsistencyHeatmapCard(
+                    cells = uiState.heatmap90Days,
+                    activeDaysCount = uiState.heatmapActiveDaysCount,
+                    currencySymbol = uiState.settings.currencySymbol,
+                    onSelectDateKey = { dateKey ->
+                        selectedDateKey = dateKey
+                        val parts = dateKey.split("-")
+                        val y = parts.getOrNull(0)?.toIntOrNull()
+                        val m = parts.getOrNull(1)?.toIntOrNull()
+                        if (y != null && m != null) {
+                            displayedYear = y
+                            displayedMonth = (m - 1).coerceIn(0, 11)
+                        }
+                    }
                 )
             }
 

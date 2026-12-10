@@ -91,10 +91,13 @@ import com.example.data.FastingSessionEntity
 import com.example.data.WeightEntryEntity
 import com.example.ui.FastingMetrics
 import com.example.ui.PulseDayUiState
+import com.example.ui.components.BentoLeafCorner
+import com.example.ui.components.DottedProgressRing
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.RollingMetricText
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StaggeredEntrance
+import com.example.ui.components.asymmetricBentoShape
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalPulseDayAccents
 import com.example.util.DateUtils
@@ -375,102 +378,78 @@ private fun FastingTimerSection(
 
             Spacer(Modifier.height(20.dp))
 
-            Box(
-                modifier = Modifier.size(228.dp),
-                contentAlignment = Alignment.Center
+            Surface(
+                shape = RoundedCornerShape(42.dp),
+                color = accents.fasting.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, accents.fasting.copy(alpha = 0.28f)),
+                modifier = Modifier.size(236.dp)
             ) {
-                val accent = accents.fasting
-                val secondary = MaterialTheme.colorScheme.primary
-                val track = accent.copy(alpha = 0.14f)
-                val surfaceDot = MaterialTheme.colorScheme.surface
-
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val stroke = 16.dp.toPx()
-                    val padding = 10.dp.toPx()
-                    val inset = stroke / 2f + padding
-                    val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
-                    val radius = arcSize.width / 2f
-                    val center = Offset(size.width / 2f, size.height / 2f)
-
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val accent = accents.fasting
                     if (isActive) {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(
-                                    accent.copy(alpha = pulseFactor),
-                                    Color.Transparent
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val center = Offset(size.width / 2f, size.height / 2f)
+                            drawCircle(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(
+                                        accent.copy(alpha = pulseFactor),
+                                        Color.Transparent
+                                    ),
+                                    center = center,
+                                    radius = size.minDimension / 2f
                                 ),
-                                center = center,
-                                radius = size.minDimension / 2f
-                            ),
-                            radius = size.minDimension / 2f,
-                            center = center
-                        )
+                                radius = size.minDimension / 2f,
+                                center = center
+                            )
+                        }
                     }
 
-                    drawArc(
-                        color = track,
-                        startAngle = -90f,
-                        sweepAngle = 360f,
-                        useCenter = false,
-                        topLeft = Offset(inset, inset),
-                        size = arcSize,
-                        style = Stroke(width = stroke, cap = StrokeCap.Round)
-                    )
-
-                    val sweep = (360f * animatedProgress).coerceAtLeast(if (isActive) 4f else 0f)
-                    if (sweep > 0f) {
-                        drawArc(
-                            brush = Brush.sweepGradient(listOf(accent, secondary, accent)),
-                            startAngle = -90f,
-                            sweepAngle = sweep,
-                            useCenter = false,
-                            topLeft = Offset(inset, inset),
-                            size = arcSize,
-                            style = Stroke(width = stroke, cap = StrokeCap.Round)
-                        )
-                        // Glowing orb at tip of arc
-                        val angleRad = (-90.0 + sweep) * (PI / 180.0)
-                        val orbX = center.x + radius * cos(angleRad).toFloat()
-                        val orbY = center.y + radius * sin(angleRad).toFloat()
-                        drawCircle(
-                            color = accent.copy(alpha = 0.35f),
-                            radius = 12.dp.toPx(),
-                            center = Offset(orbX, orbY)
-                        )
-                        drawCircle(
-                            color = surfaceDot,
-                            radius = 5.dp.toPx(),
-                            center = Offset(orbX, orbY)
-                        )
-                    }
-                }
-
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = if (isActive) "ELAPSED (${activeFast.protocol})" else "TARGET ${selectedHours}H",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = if (isActive) DateUtils.formatDurationHms(elapsed) else "00:00:00",
-                        style = MaterialTheme.typography.displayMedium.copy(fontFamily = JetBrainsMonoFontFamily),
-                        color = if (isActive) accents.fasting else MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    if (isActive) {
-                        val remaining = (targetMillis - elapsed).coerceAtLeast(0L)
-                        Text(
-                            text = if (remaining == 0L) "Goal reached!" else "${DateUtils.formatDurationCompact(remaining)} left",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    } else {
-                        Text(
-                            text = "Tap Start when ready",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                    DottedProgressRing(
+                        progress = animatedProgress,
+                        activeColor = accents.fasting,
+                        inactiveColor = accents.fasting.copy(alpha = 0.25f),
+                        dotCount = 32,
+                        dotRadius = 4.2.dp,
+                        ringInset = 22.dp,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = MaterialTheme.colorScheme.background.copy(alpha = 0.78f)
+                            ) {
+                                Text(
+                                    text = if (isActive) "ELAPSED (${activeFast.protocol})" else "TARGET ${selectedHours}H",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = accents.fasting,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                            Spacer(Modifier.height(6.dp))
+                            Text(
+                                text = if (isActive) DateUtils.formatDurationHms(elapsed) else "00:00:00",
+                                style = MaterialTheme.typography.displayMedium.copy(fontFamily = JetBrainsMonoFontFamily),
+                                color = if (isActive) accents.fasting else MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            if (isActive) {
+                                val remaining = (targetMillis - elapsed).coerceAtLeast(0L)
+                                Text(
+                                    text = if (remaining == 0L) "Goal reached!" else "${DateUtils.formatDurationCompact(remaining)} left",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            } else {
+                                Text(
+                                    text = "Tap Start when ready",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -561,11 +540,16 @@ private fun FastingHistoryRow(
     val accents = LocalPulseDayAccents.current
     val durationMillis = ((session.endTimeMillis ?: session.startTimeMillis) - session.startTimeMillis).coerceAtLeast(0L)
     val goalReached = durationMillis >= session.targetHours * 3_600_000L
+    val shape = asymmetricBentoShape(
+        leafCorner = BentoLeafCorner.TopEnd,
+        outerRadius = 22.dp,
+        leafRadius = 32.dp
+    )
 
     Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = shape,
+        color = accents.fasting.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, accents.fasting.copy(alpha = 0.28f)),
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
@@ -574,9 +558,9 @@ private fun FastingHistoryRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(accents.fasting.copy(alpha = 0.14f)),
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.78f)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(

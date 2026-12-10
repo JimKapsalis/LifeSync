@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -67,14 +68,18 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.SavingsEntryEntity
 import com.example.ui.DailySavingsBar
 import com.example.ui.PulseDayUiState
+import com.example.ui.components.BentoLeafCorner
+import com.example.ui.components.DottedProgressRing
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.RollingMetricText
 import com.example.ui.components.SectionHeader
-import com.example.ui.components.StaggeredEntrance
+import com.example.ui.components.SegmentedCapsuleProgressBar
+import com.example.ui.components.asymmetricBentoShape
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.LocalPulseDayAccents
 import com.example.util.DateUtils
@@ -144,10 +149,10 @@ fun SavingsScreen(
                 }
             }
 
-            // Hero Progress Ring + Total Stats Card
+            // Hero Dotted Progress Ring + Bento Summary Card
             item(key = "hero_ring") {
                 Surface(
-                    shape = MaterialTheme.shapes.extraLarge,
+                    shape = RoundedCornerShape(30.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
@@ -155,103 +160,87 @@ fun SavingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(20.dp),
+                            .padding(18.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(20.dp)
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Box(
-                            modifier = Modifier.size(124.dp),
-                            contentAlignment = Alignment.Center
+                        Surface(
+                            shape = RoundedCornerShape(24.dp),
+                            color = accents.savings.copy(alpha = 0.22f),
+                            modifier = Modifier.size(112.dp)
                         ) {
-                            val ringColor = accents.savings
-                            val trackColor = accents.savings.copy(alpha = 0.14f)
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                val stroke = 12.dp.toPx()
-                                val inset = stroke / 2f
-                                val arcSize = Size(size.width - stroke, size.height - stroke)
-                                drawArc(
-                                    color = trackColor,
-                                    startAngle = -90f,
-                                    sweepAngle = 360f,
-                                    useCenter = false,
-                                    topLeft = Offset(inset, inset),
-                                    size = arcSize,
-                                    style = Stroke(width = stroke, cap = StrokeCap.Round)
-                                )
-                                drawArc(
-                                    color = ringColor,
-                                    startAngle = -90f,
-                                    sweepAngle = 360f * animatedProgress,
-                                    useCenter = false,
-                                    topLeft = Offset(inset, inset),
-                                    size = arcSize,
-                                    style = Stroke(width = stroke, cap = StrokeCap.Round)
-                                )
-                            }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    text = "${(animatedProgress * 100).toInt()}%",
-                                    style = MaterialTheme.typography.titleLarge.copy(fontFamily = JetBrainsMonoFontFamily),
-                                    color = accents.savings
-                                )
-                                Text(
-                                    text = "of goal",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            DottedProgressRing(
+                                progress = animatedProgress,
+                                activeColor = accents.savings,
+                                inactiveColor = accents.savings.copy(alpha = 0.26f),
+                                dotCount = 24,
+                                dotRadius = 3.4.dp,
+                                ringInset = 14.dp,
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = "${(animatedProgress * 100).toInt()}%",
+                                        style = MaterialTheme.typography.titleLarge.copy(
+                                            fontFamily = JetBrainsMonoFontFamily,
+                                            fontWeight = FontWeight.Bold
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "of goal",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
                         }
 
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Column {
-                                Text(
-                                    text = "Saved Today",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
                                 RollingMetricText(
                                     text = DateUtils.formatCurrency(uiState.todaySavedAmount, sym),
-                                    style = MaterialTheme.typography.headlineLarge.copy(fontFamily = JetBrainsMonoFontFamily),
-                                    color = accents.savings
+                                    style = MaterialTheme.typography.headlineLarge.copy(
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        fontSize = 28.sp,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                Column {
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = accents.savings
+                                ) {
                                     Text(
-                                        text = "All-Time Total",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    RollingMetricText(
-                                        text = DateUtils.formatCurrency(uiState.totalSavedAmount, sym),
-                                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFontFamily),
-                                        color = MaterialTheme.colorScheme.onSurface
+                                        text = "today",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = androidx.compose.ui.graphics.Color(0xFF062E22),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                     )
                                 }
-                                Column {
-                                    Text(
-                                        text = "Streak",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.LocalFireDepartment,
-                                            contentDescription = null,
-                                            tint = accents.fasting,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(Modifier.width(2.dp))
-                                        Text(
-                                            text = "${uiState.savingsStreakDays}d",
-                                            style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFontFamily)
-                                        )
-                                    }
-                                }
                             }
+
+                            Text(
+                                text = "All-time ${DateUtils.formatCurrency(uiState.totalSavedAmount, sym)} • ${uiState.savingsStreakDays}d streak",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            SegmentedCapsuleProgressBar(
+                                segments = listOf(
+                                    rawProgress to accents.savings,
+                                    rawProgress to MaterialTheme.colorScheme.primary,
+                                    rawProgress to MaterialTheme.colorScheme.secondary,
+                                    rawProgress to MaterialTheme.colorScheme.tertiary
+                                ),
+                                trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
                         }
                     }
                 }
@@ -448,10 +437,15 @@ private fun SavingsEntryRow(
     modifier: Modifier = Modifier
 ) {
     val accents = LocalPulseDayAccents.current
+    val shape = asymmetricBentoShape(
+        leafCorner = BentoLeafCorner.TopEnd,
+        outerRadius = 22.dp,
+        leafRadius = 32.dp
+    )
     Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = shape,
+        color = accents.savings.copy(alpha = 0.14f),
+        border = BorderStroke(1.dp, accents.savings.copy(alpha = 0.28f)),
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
@@ -460,9 +454,9 @@ private fun SavingsEntryRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(accents.savings.copy(alpha = 0.14f)),
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.78f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

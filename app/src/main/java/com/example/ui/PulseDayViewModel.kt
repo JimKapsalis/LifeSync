@@ -46,6 +46,18 @@ data class DailySavingsBar(
 )
 
 @Immutable
+data class HeatmapDayCell(
+    val dateKey: String,
+    val displayLabel: String,
+    val level: Int, // 0..4 intensity (GitHub contribution style)
+    val actionsCount: Int,
+    val savedAmount: Double,
+    val habitsDone: Int,
+    val fasted: Boolean,
+    val isToday: Boolean
+)
+
+@Immutable
 data class PulseDayUiState(
     val todayKey: String = DateUtils.todayKey(),
     val notes: List<NoteEntity> = emptyList(),
@@ -56,6 +68,8 @@ data class PulseDayUiState(
     val totalSavedAmount: Double = 0.0,
     val savingsStreakDays: Int = 0,
     val last7DaysSavings: List<DailySavingsBar> = emptyList(),
+    val heatmap90Days: List<HeatmapDayCell> = emptyList(),
+    val heatmapActiveDaysCount: Int = 0,
     val fastingSessions: List<FastingSessionEntity> = emptyList(),
     val activeFast: FastingSessionEntity? = null,
     val weightEntries: List<WeightEntryEntity> = emptyList(),
@@ -244,6 +258,63 @@ class PulseDayViewModel(
             wellness.weightEntries.first().weightKg - wellness.weightEntries.last().weightKg
         } else null
 
+        // Pre-group activity by dateKey for the 91-day (13-week) GitHub-style Consistency Heatmap
+        val habitsByDate = wellness.habitLogs.groupBy { it.dateKey }
+            .mapValues { (_, list) -> list.size }
+        val completedEventsByDate = core.events.filter { it.completed }
+            .groupBy { it.dateKey }
+            .mapValues { (_, list) -> list.size }
+        val fastDates = core.fastingSessions.map { session ->
+            DateUtils.formatTimestampToDateKey(session.startTimeMillis)
+        }.toSet()
+        val weightDates = wellness.weightEntries.map { it.dateKey }.toSet()
+        val savingsGoal = wellness.settings.dailySavingsGoal.coerceAtLeast(1.0)
+
+        val heatmapCells = (-90..0).map { d ->
+            val key = DateUtils.keyForOffsetDays(d)
+            val savedOnDay = savingsByDate[key] ?: 0.0
+            val habitsDone = habitsByDate[key] ?: 0
+            val eventsDone = completedEventsByDate[key] ?: 0
+            val didFast = fastDates.contains(key)
+            val loggedWeight = weightDates.contains(key)
+            val waterMet = (d == 0 && wellness.todayWaterMl >= wellness.settings.dailyWaterGoalMl)
+
+            var points = 0
+            if (savedOnDay > 0.0) points += 1
+            if (savedOnDay >= savingsGoal) points += 1
+            points += habitsDone.coerceAtMost(2)
+            if (didFast) points += 1
+            if (eventsDone > 0) points += 1
+            if (loggedWeight) points += 1
+            if (waterMet) points += 1
+
+            val actionsCount = (if (savedOnDay > 0.0) 1 else 0) +
+                habitsDone +
+                eventsDone +
+                (if (didFast) 1 else 0) +
+                (if (loggedWeight) 1 else 0)
+
+            val level = when {
+                points <= 0 -> 0
+                points == 1 -> 1
+                points == 2 -> 2
+                points == 3 -> 3
+                else -> 4
+            }
+
+            HeatmapDayCell(
+                dateKey = key,
+                displayLabel = DateUtils.formatShortDate(key),
+                level = level,
+                actionsCount = actionsCount,
+                savedAmount = savedOnDay,
+                habitsDone = habitsDone,
+                fasted = didFast,
+                isToday = d == 0
+            )
+        }
+        val activeHeatmapDays = heatmapCells.count { it.level > 0 }
+
         PulseDayUiState(
             todayKey = today,
             notes = core.notes,
@@ -254,6 +325,8 @@ class PulseDayViewModel(
             totalSavedAmount = totalSaved,
             savingsStreakDays = savingsStreak,
             last7DaysSavings = last7Days,
+            heatmap90Days = heatmapCells,
+            heatmapActiveDaysCount = activeHeatmapDays,
             fastingSessions = core.fastingSessions,
             activeFast = core.activeFast,
             weightEntries = wellness.weightEntries,

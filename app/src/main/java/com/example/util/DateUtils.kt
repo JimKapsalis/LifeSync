@@ -43,6 +43,8 @@ object DateUtils {
 
     fun formatTimestamp(millis: Long): String = dateTimeFormat.format(Date(millis))
 
+    fun formatTimestampToDateKey(millis: Long): String = keyFormat.format(Date(millis))
+
     fun formatTime(millis: Long): String = timeFormat.format(Date(millis))
 
     fun dateKey(year: Int, monthZeroBased: Int, dayOfMonth: Int): String {
@@ -89,8 +91,10 @@ object DateUtils {
         return cells
     }
 
+    fun hourOfDay(): Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+
     fun greetingForHour(): String {
-        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val hour = hourOfDay()
         return when (hour) {
             in 5..11 -> "Good morning"
             in 12..16 -> "Good afternoon"
