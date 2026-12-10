@@ -1,6 +1,6 @@
 {
-  "name": "PulseDay",
-  "description": "All-in-one personal daily life tracker with cloud-synced notes, calendar, daily savings, intermittent fasting timer, weight tracker, and daily habits.",
+  "name": "LifeSync",
+  "description": "Offline-first personal daily life tracker with notes, calendar, daily savings, intermittent fasting timer, weight tracker, 90-day consistency heatmap, local reminders, and home screen widget.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

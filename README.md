@@ -1,22 +1,23 @@
 <div align="center">
 
-<img src="app/src/main/res/drawable/app_icon_pulseday_1796575952686.jpg" alt="PulseDay App Icon" width="96" />
+<img src="docs/lifesync_icon.png" alt="LifeSync App Icon" width="96" />
 
-# PulseDay
+# LifeSync
 
-**Your calm, all-in-one daily rhythm companion for Android.**  
-Track daily savings, intermittent fasting, weight, hydration, habits, calendar events, and personal notes in a fluid Jetpack Compose & Material 3 experience.
+**Your calm, offline-first daily rhythm companion for Android.**  
+Track daily savings, intermittent fasting, weight, hydration, habits, calendar events, and personal notes in a fluid Jetpack Compose & Material 3 experience—with zero internet permissions and zero tracking.
 
 ![Platform](https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
 ![Material 3](https://img.shields.io/badge/UI-Material%203-0F766E?style=flat-square&logo=materialdesign&logoColor=white)
 ![Room](https://img.shields.io/badge/Storage-Room%20SQLite-C26D4A?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-1B5E4A?style=flat-square)
 ![Min SDK](https://img.shields.io/badge/Min%20SDK-24-4B5563?style=flat-square)
 ![Target SDK](https://img.shields.io/badge/Target%20SDK-36-4B5563?style=flat-square)
 
 <br />
 
-[![Download APK](https://img.shields.io/badge/⬇_Download_APK-PulseDay_v1.1-1B5E4A?style=for-the-badge&logo=android&logoColor=white)](releases/PulseDay-v1.1.apk)
+[![Download APK](https://img.shields.io/badge/⬇_Download_APK-LifeSync_v1.2-1B5E4A?style=for-the-badge&logo=android&logoColor=white)](releases/LifeSync-v1.2.apk)
 
 </div>
 
@@ -66,6 +67,7 @@ Track daily savings, intermittent fasting, weight, hydration, habits, calendar e
 
 - **Today Hub (Dynamic Greeting + Asymmetric Bento Grid)** — Starts with a botanical hero banner that adapts its greeting (*Good morning*, *Good afternoon*, *Good evening*, *Peaceful night*) and atmosphere to the time of day, paired with a dotted-ring bento summary card, 2-column & 4-column asymmetric leaf-corner bento tiles, hydration controls, daily habits with streaks, upcoming agenda preview, and pinned notes.
 - **90-Day Consistency Heatmap (GitHub-Style)** — A 13-week × 7-day interactive contribution matrix on both the **Today Hub** and **Calendar** screens that lights up across 5 intensity levels as you log savings, complete habits, fast, and check off events. Tap any square to inspect that day's breakdown or jump the calendar straight to that date.
+- **Optional Local Reminders** — Opt-in daily habit & savings check-in nudges (with customizable time) and fasting goal alerts inside **Settings**. Notifications run 100% on-device with no internet permission, and `POST_NOTIFICATIONS` is requested only when you enable reminders.
 - **Calendar** — Interactive monthly calendar with event and savings indicators, 90-day consistency heatmap, smooth month navigation, one-tap jump to *Today*, and full event creation, editing, and deletion with category tags.
 - **Daily Savings** — Dotted circular daily goal ring, one-tap savings presets (e.g., *+$5 Skipped coffee*, *+$12 Packed lunch*), rolling 7-day bar chart, all-time total, savings streak counter, and entry log.
 - **Daily Savings Home Screen Widget** — Interactive Android AppWidget right on your home screen showing today's saved amount, goal progress bar, all-time total, streak badge, one-tap `+$5` / `+$10` quick-save buttons, and direct tap-to-open navigation into Daily Savings (plus a one-tap **Add Widget** button inside the app).
@@ -76,47 +78,50 @@ Track daily savings, intermittent fasting, weight, hydration, habits, calendar e
 
 ---
 
-## Design & Motion Craft
+## Privacy & Permissions
 
-- **Floating Liquid-Glass Navigation Bar (`FloatingLiquidNavBar`)** — A translucent floating capsule dock featuring a dual-spring elastic droplet indicator that stretches as it glides between tabs, complete with specular glass highlights, bouncy icon springs, and tactile haptic feedback.
-- **Warm Editorial Aesthetic** — Styled in a *Warm Terracotta & Deep Forest Atelier* Material 3 palette paired with **Fraunces** display serif headings, **Plus Jakarta Sans** UI typography, and **JetBrains Mono** tabular numerals for crisp timers and financial counters.
-- **Silky-Smooth Performance** — Built with `@Immutable` UI state models, off-main-thread `Dispatchers.Default` aggregation, staggered entrance animations, and an isolated 1-Hz fasting timer stream that only ticks and recomposes while a fast is active.
-- **Adaptive & Edge-to-Edge** — Full `enableEdgeToEdge()` inset support across phones, foldables, and tablets, automatically transitioning from the floating liquid dock on compact screens to a `NavigationRail` on expanded screens.
+LifeSync is built to be **100% offline**—no accounts, no analytics, and **no `INTERNET` permission**.
+
+- `POST_NOTIFICATIONS` *(optional, Android 13+)*: Requested **only** if you turn on local daily or fasting reminders in Settings. You can use the entire app without ever granting it.
 
 ---
 
 ## Tech Stack & Architecture
 
-PulseDay follows an offline-first **MVVM + Repository** architecture powered by reactive Kotlin `Flow` streams and local **Room** persistence—keeping your personal data fast, private, and available without requiring an account.
+LifeSync follows an offline-first **MVVM + Repository** architecture powered by reactive Kotlin `Flow` streams and local **Room** persistence (`com.lifesync.app`).
 
 | Layer | Technology |
 | :--- | :--- |
 | **Language** | Kotlin |
 | **UI Toolkit** | Jetpack Compose + Material 3 |
 | **State & Concurrency** | `ViewModel`, `StateFlow`, Kotlin Coroutines & Flow |
-| **Persistence** | Room SQLite (`PulseDayDatabase`, `PulseDayDao`, KSP) |
-| **Custom Graphics** | Compose `Canvas` (savings ring, 7-day bars, fasting timer, weight chart, liquid-glass dock) |
+| **Persistence** | Room SQLite (`lifesync_local.db`, KSP) |
+| **Reminders** | Local `AlarmManager` + `NotificationCompat` (`ReminderReceiver`) |
+| **Custom Graphics** | Compose `Canvas` (dotted rings, 90-day heatmap, 7-day bars, weight chart, liquid-glass dock) |
+| **Release Optimization** | R8 minification, resource shrinking, WebP assets, ARM-only release ABIs (`arm64-v8a`, `armeabi-v7a`) |
 | **Testing** | JUnit 4, Robolectric, Compose UI Test, Coroutines Test |
 
 ### Project Structure
 
 ```text
-app/src/main/java/com/example/
+app/src/main/java/com/lifesync/app/
 ├── MainActivity.kt                  # Edge-to-edge host, adaptive dock/rail navigation
 ├── data/
-│   ├── Entities.kt                  # Room entities (notes, events, savings, fasts, weights, habits, profile)
+│   ├── Entities.kt                  # Room entities (notes, events, savings, fasts, weights, habits, settings)
 │   ├── PulseDayDao.kt               # Reactive Flow queries & CRUD operations
-│   ├── PulseDayDatabase.kt          # Room database singleton
+│   ├── PulseDayDatabase.kt          # Room database singleton with migrations
 │   └── PulseDayRepository.kt        # Single source of truth repository layer
+├── notifications/
+│   └── ReminderReceiver.kt          # Opt-in local daily check-in & fasting goal reminders
 ├── ui/
 │   ├── PulseDayViewModel.kt         # @Immutable state aggregation & isolated 1-Hz fasting ticker
 │   ├── components/
 │   │   ├── FloatingLiquidNavBar.kt  # Dual-spring floating liquid-glass bottom dock
 │   │   ├── MotionComponents.kt      # Bouncy press modifiers, staggered entrances & rolling metrics
-│   │   └── SharedComponents.kt      # Reusable cards, rings, and visual primitives
+│   │   └── SharedComponents.kt      # Bento cards, dotted rings, 90-day heatmap & Settings dialog
 │   ├── screens/
-│   │   ├── TodayScreen.kt           # Daily dashboard, hydration & habits
-│   │   ├── CalendarScreen.kt        # Month grid & daily schedule
+│   │   ├── TodayScreen.kt           # Dynamic greeting hero, bento snapshots, hydration & habits
+│   │   ├── CalendarScreen.kt        # Month grid, 90-day heatmap & daily schedule
 │   │   ├── SavingsScreen.kt         # Savings ring, quick-add chips, 7-day chart & pin-widget action
 │   │   ├── WellnessScreen.kt        # Intermittent fasting timer & weight trend tracker
 │   │   └── NotesScreen.kt           # Searchable, filterable color-tinted notes
@@ -142,12 +147,13 @@ app/src/main/java/com/example/
 1. **Clone the repository**
    ```bash
    git clone <your-repository-url>
-   cd PulseDay
+   cd LifeSync
    ```
 2. **Open in Android Studio** and let Gradle sync automatically.
-3. **Run the app** on an Android device or emulator, or build via CLI:
+3. **Build via CLI**:
    ```bash
-   ./gradlew :app:assembleDebug
+   ./gradlew :app:assembleDebug     # Debug build
+   ./gradlew :app:assembleRelease   # Minified, resource-shrunk ARM release build
    ```
 
 ### Run Unit & Robolectric Tests
@@ -160,19 +166,28 @@ app/src/main/java/com/example/
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md) for full release notes.
+See [CHANGELOG.md](CHANGELOG.md) for full release notes. All GitHub release tags follow the `vX.Y` convention (`v1.0`, `v1.1`, `v1.2`).
 
-### v1.1 (Latest)
-- **90-Day Consistency Heatmap**: Added an interactive 13-week × 7-day GitHub-style contribution grid to the **Today Hub** and **Calendar** screens with 5 intensity levels and tap-to-inspect daily breakdowns.
-- **Dynamic Time-of-Day Greeting Banner + Bento UI Fusion**: Combined the time-aware botanical greeting card (*"Good morning"*, *"Good afternoon"*, *"Good evening"*, *"Peaceful night"*) at the top of Today Hub with the asymmetric bento dashboard grid below it.
+### v1.2 (Latest)
+- Unified the app label, package (`com.lifesync.app`), source tree, tag format (`v1.2`), and APK name (`LifeSync-v1.2.apk`).
+- Cut APK size dramatically via R8 minification, resource shrinking, ARM-only release ABIs, and WebP assets.
+- Added opt-in local reminders for daily habits/savings and fasting goals (with clear in-app permission explanation) and an MIT `LICENSE`.
+
+### v1.1
+- Added the 90-day GitHub-style consistency heatmap to Today Hub and Calendar with tap-to-inspect breakdowns.
+- Restored the dynamic time-of-day botanical greeting banner above the asymmetric bento dashboard.
 
 ### v1.0.1
-- **Asymmetric Bento UI & Dotted Progress Gauges**: Added leaf-corner bento tiles, dark squircle icon badges, 24/32-dot circular progress rings, and multi-pill segmented capsule bars across Today, Savings, and Fasting screens.
+- Refreshed Today, Daily Savings, and Fasting cards with asymmetric bento tiles, dotted progress rings, and segmented capsule bars.
 
 ### v1.0
-- **Initial Release**: Today Hub, Interactive Calendar, Daily Savings + Home Screen Widget, Intermittent Fasting & Weight Tracker, Color-Tinted Notes, and Floating Liquid-Glass Navigation Bar.
+- Initial offline release with Today Hub, Calendar, Daily Savings + Home Screen Widget, Fasting & Weight Tracker, Color-Tinted Notes, and Floating Liquid-Glass Navigation Bar.
 
 ---
+
+## License
+
+LifeSync is open-source software licensed under the [MIT License](LICENSE).
 
 <div align="center">
   <sub>Built with Jetpack Compose &amp; Material 3</sub>

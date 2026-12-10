@@ -1,15 +1,15 @@
 <resources>
-    <string name="app_name">PulseDay</string>
+    <string name="app_name">LifeSync</string>
     <string name="nav_today">Today</string>
     <string name="nav_calendar">Calendar</string>
     <string name="nav_savings">Savings</string>
     <string name="nav_wellness">Wellness</string>
     <string name="nav_notes">Notes</string>
 
-    <string name="storage_local_badge">Local Device Storage</string>
+    <string name="storage_local_badge">100% Offline Device Storage</string>
     <string name="settings_title">Goals &amp; Preferences</string>
-    <string name="cloud_sync_notice_title">Stored Locally on Device</string>
-    <string name="cloud_sync_notice_body">Cloud synchronization via Firebase is currently disabled. Your notes, calendar, savings, fasting, weight, and habits are safely saved on this device.</string>
+    <string name="cloud_sync_notice_title">Private &amp; Fully Offline</string>
+    <string name="cloud_sync_notice_body">LifeSync uses zero internet permissions and zero tracking. Your notes, calendar, savings, fasting, weight, and habits stay safely on this device.</string>
 
     <string name="empty_notes_title">Capture your thoughts</string>
     <string name="empty_notes_subtitle">Jot down quick ideas, reflections, or reminders and pin favorites to your Today hub.</string>
@@ -29,7 +29,17 @@
     <string name="widget_open_label">Open</string>
     <string name="widget_quick_add_5_desc">Quick save 5</string>
     <string name="widget_quick_add_10_desc">Quick save 10</string>
-    <string name="widget_open_savings_desc">Open Daily Savings in PulseDay</string>
+    <string name="widget_open_savings_desc">Open Daily Savings in LifeSync</string>
     <string name="pin_widget_button">Add Widget</string>
-    <string name="pin_widget_unsupported">Long-press your home screen and pick PulseDay → Daily Savings to add the widget.</string>
+    <string name="pin_widget_unsupported">Long-press your home screen and pick LifeSync → Daily Savings to add the widget.</string>
+
+    <string name="reminders_section_title">Local Reminders</string>
+    <string name="reminders_explanation">Notifications are 100% optional and run locally on your device with no internet. Enable them to get gentle nudges for your daily habits, savings goal, and finished fasts.</string>
+    <string name="reminders_daily_toggle">Daily Habit &amp; Savings Nudge</string>
+    <string name="reminders_fasting_toggle">Fasting Goal Alert</string>
+    <string name="reminders_fasting_subtitle">Notify when your fasting window target is reached</string>
+    <string name="reminders_test_button">Send Test Reminder</string>
+    <string name="reminders_permission_denied">Notification permission was declined. You can enable it anytime in Android system settings.</string>
+    <string name="reminders_channel_name">LifeSync Reminders</string>
+    <string name="reminders_channel_desc">Local nudges for daily habits, savings goals, and completed fasts</string>
 </resources>

@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "PulseDay"
+rootProject.name = "LifeSync"
 
 include(":app")
