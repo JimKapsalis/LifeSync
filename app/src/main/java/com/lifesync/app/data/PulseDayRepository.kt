@@ -11,6 +11,7 @@ class PulseDayRepository(
     val notes: Flow<List<NoteEntity>> = dao.observeNotes()
     val events: Flow<List<CalendarEventEntity>> = dao.observeEvents()
     val savings: Flow<List<SavingsEntryEntity>> = dao.observeSavings()
+    val savingsPots: Flow<List<SavingsPotEntity>> = dao.observeSavingsPots()
     val fastingSessions: Flow<List<FastingSessionEntity>> = dao.observeFastingSessions()
     val activeFast: Flow<FastingSessionEntity?> = dao.observeActiveFast()
     val weightEntries: Flow<List<WeightEntryEntity>> = dao.observeWeightEntries()
@@ -52,6 +53,15 @@ class PulseDayRepository(
     suspend fun deleteSavings(id: Long) {
         dao.deleteSavings(id)
         onSavingsChanged?.invoke()
+    }
+
+    // Savings Pots
+    suspend fun saveSavingsPot(pot: SavingsPotEntity) {
+        dao.upsertSavingsPot(pot)
+    }
+
+    suspend fun deleteSavingsPot(potId: Long) {
+        dao.deleteSavingsPotSafely(potId)
     }
 
     // Fasting
@@ -107,6 +117,10 @@ class PulseDayRepository(
     // Water
     suspend fun updateWater(dateKey: String, newAmountMl: Int) {
         dao.upsertWater(DailyWaterEntity(dateKey = dateKey, amountMl = newAmountMl.coerceAtLeast(0)))
+    }
+
+    suspend fun adjustWaterDelta(dateKey: String, deltaMl: Int) {
+        dao.adjustWaterDelta(dateKey, deltaMl)
     }
 
     // Settings

@@ -93,15 +93,14 @@ object DateUtils {
 
     fun hourOfDay(): Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
 
-    fun greetingForHour(): String {
-        val hour = hourOfDay()
-        return when (hour) {
-            in 5..11 -> "Good morning"
-            in 12..16 -> "Good afternoon"
-            in 17..20 -> "Good evening"
-            else -> "Peaceful night"
-        }
+    fun greetingForHour(hour: Int): String = when (hour) {
+        in 5..11 -> "Good morning"
+        in 12..16 -> "Good afternoon"
+        in 17..20 -> "Good evening"
+        else -> "Peaceful night"
     }
+
+    fun greetingForHour(): String = greetingForHour(hourOfDay())
 
     fun formatDurationHms(millis: Long): String {
         val totalSeconds = (millis.coerceAtLeast(0L) / 1000L)

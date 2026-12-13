@@ -32,7 +32,18 @@ data class SavingsEntryEntity(
     val amount: Double,
     val note: String = "",
     val category: String = "Daily",
-    val timestamp: Long = System.currentTimeMillis()
+    val timestamp: Long = System.currentTimeMillis(),
+    val potId: Long? = null
+)
+
+@Entity(tableName = "savings_pots")
+data class SavingsPotEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val name: String,
+    val targetAmount: Double,
+    val initialAmount: Double = 0.0,
+    val iconKey: String = "savings",
+    val createdAt: Long = System.currentTimeMillis()
 )
 
 @Entity(tableName = "fasting_sessions")

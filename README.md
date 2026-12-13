@@ -17,7 +17,7 @@ Track daily savings, intermittent fasting, weight, hydration, habits, calendar e
 
 <br />
 
-[![Download APK](https://img.shields.io/badge/⬇_Download_APK-LifeSync_v1.2-1B5E4A?style=for-the-badge&logo=android&logoColor=white)](releases/LifeSync-v1.2.apk)
+[![Download APK](https://img.shields.io/badge/⬇_Download_APK-LifeSync_v1.3-1B5E4A?style=for-the-badge&logo=android&logoColor=white)](releases/LifeSync-v1.3.apk)
 
 </div>
 
@@ -65,14 +65,15 @@ Track daily savings, intermittent fasting, weight, hydration, habits, calendar e
 
 ## Features
 
-- **Today Hub (Dynamic Greeting + Asymmetric Bento Grid)** — Starts with a botanical hero banner that adapts its greeting (*Good morning*, *Good afternoon*, *Good evening*, *Peaceful night*) and atmosphere to the time of day, paired with a dotted-ring bento summary card, 2-column & 4-column asymmetric leaf-corner bento tiles, hydration controls, daily habits with streaks, upcoming agenda preview, and pinned notes.
+- **Today Hub (Dynamic Greeting + Progress Review)** — Starts with a botanical hero banner that adapts its greeting (*Good morning*, *Good afternoon*, *Good evening*, *Peaceful night*) and atmosphere to the time of day, paired with clean 2-column snapshot cards for fasting, daily savings, hydration, and weight, daily habits with streaks, a **Weekly & Monthly Progress Review** card, upcoming agenda preview, and pinned notes.
+- **Weekly & Monthly Review** — Toggle between **Week (7 days)** and **30 Days** right on the Today Hub to see your total saved, habits completed, fasting hours, active days, best streak, and weight delta at a glance.
+- **Customizable Savings Goals & Pots** — Create named savings targets (*Emergency Fund*, *Summer Trip*, *New Phone*, etc.) with progress bars, remaining targets, one-tap `+$10` / `+$25` deposits, and optional pot assignment when logging custom savings.
 - **90-Day Consistency Heatmap (GitHub-Style)** — A 13-week × 7-day interactive contribution matrix on both the **Today Hub** and **Calendar** screens that lights up across 5 intensity levels as you log savings, complete habits, fast, and check off events. Tap any square to inspect that day's breakdown or jump the calendar straight to that date.
 - **Optional Local Reminders** — Opt-in daily habit & savings check-in nudges (with customizable time) and fasting goal alerts inside **Settings**. Notifications run 100% on-device with no internet permission, and `POST_NOTIFICATIONS` is requested only when you enable reminders.
 - **Calendar** — Interactive monthly calendar with event and savings indicators, 90-day consistency heatmap, smooth month navigation, one-tap jump to *Today*, and full event creation, editing, and deletion with category tags.
-- **Daily Savings** — Dotted circular daily goal ring, one-tap savings presets (e.g., *+$5 Skipped coffee*, *+$12 Packed lunch*), rolling 7-day bar chart, all-time total, savings streak counter, and entry log.
-- **Daily Savings Home Screen Widget** — Interactive Android AppWidget right on your home screen showing today's saved amount, goal progress bar, all-time total, streak badge, one-tap `+$5` / `+$10` quick-save buttons, and direct tap-to-open navigation into Daily Savings (plus a one-tap **Add Widget** button inside the app).
+- **Daily Savings & Home Screen Widget** — Smooth circular daily goal ring, one-tap savings presets, named savings pots, rolling 7-day bar chart, all-time total, streak counter, and an interactive Android home screen widget with `+$5` / `+$10` quick-save buttons.
 - **Wellness (Fasting & Weight)**
-  - **Intermittent Fasting**: Protocol presets (`14:10`, `16:8`, `18:6`, `20:4`, `OMAD`), live 32-dot circular countdown ring with breathing glow, real-time metabolic stage insights, and completed fast history.
+  - **Intermittent Fasting**: Protocol presets (`14:10`, `16:8`, `18:6`, `20:4`, `OMAD`), live circular arc countdown ring with breathing aura while active, real-time metabolic stage insights, and completed fast history.
   - **Weight Tracker**: Target goal comparison, `kg` / `lb` unit toggle, custom Canvas trend chart, and weigh-in history.
 - **Notes** — Color-tinted personal notes with instant search, category filters (`All`, `Personal`, `Ideas`, `Health`, `Finance`), and pin-to-top integration with the Today Hub.
 
@@ -166,9 +167,14 @@ app/src/main/java/com/lifesync/app/
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md) for full release notes. All GitHub release tags follow the `vX.Y` convention (`v1.0`, `v1.1`, `v1.2`).
+See [CHANGELOG.md](CHANGELOG.md) for full release notes. All GitHub release tags follow the `vX.Y` convention (`v1.0`, `v1.1`, `v1.2`, `v1.3`).
 
-### v1.2 (Latest)
+### v1.3 (Latest)
+- Added a **Weekly & Monthly Progress Review** card on Today Hub with 7-day / 30-day totals for savings, habits, fasting, active days, streaks, and weight delta.
+- Added customizable **Savings Goals & Pots** with progress bars, quick `+$10`/`+$25` deposits, and optional pot assignment when logging custom savings.
+- Restored the clean editorial card UI, fixed same-day greeting refreshes on resume, and hardened battery efficiency.
+
+### v1.2
 - Unified the app label, package (`com.lifesync.app`), source tree, tag format (`v1.2`), and APK name (`LifeSync-v1.2.apk`).
 - Cut APK size dramatically via R8 minification, resource shrinking, ARM-only release ABIs, and WebP assets.
 - Added opt-in local reminders for daily habits/savings and fasting goals (with clear in-app permission explanation) and an MIT `LICENSE`.

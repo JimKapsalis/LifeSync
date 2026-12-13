@@ -11,6 +11,7 @@ import com.lifesync.app.data.HabitLogEntity
 import com.lifesync.app.data.NoteEntity
 import com.lifesync.app.data.PulseDayRepository
 import com.lifesync.app.data.SavingsEntryEntity
+import com.lifesync.app.data.SavingsPotEntity
 import com.lifesync.app.data.UserSettingsEntity
 import com.lifesync.app.data.WeightEntryEntity
 import com.lifesync.app.util.DateUtils
@@ -58,18 +59,44 @@ data class HeatmapDayCell(
 )
 
 @Immutable
+data class SavingsPotUi(
+    val pot: SavingsPotEntity,
+    val savedAmount: Double,
+    val progress: Float,
+    val remainingAmount: Double
+)
+
+@Immutable
+data class ReviewSummary(
+    val periodLabel: String = "This Week",
+    val totalDays: Int = 7,
+    val totalSaved: Double = 0.0,
+    val habitsCompleted: Int = 0,
+    val fastingHours: Double = 0.0,
+    val completedFasts: Int = 0,
+    val completedEvents: Int = 0,
+    val activeDays: Int = 0,
+    val bestStreakDays: Int = 0,
+    val weightDeltaKg: Double? = null
+)
+
+@Immutable
 data class PulseDayUiState(
     val todayKey: String = DateUtils.todayKey(),
+    val currentHour: Int = DateUtils.hourOfDay(),
     val notes: List<NoteEntity> = emptyList(),
     val events: List<CalendarEventEntity> = emptyList(),
     val todayEvents: List<CalendarEventEntity> = emptyList(),
     val savings: List<SavingsEntryEntity> = emptyList(),
+    val savingsPots: List<SavingsPotUi> = emptyList(),
     val todaySavedAmount: Double = 0.0,
     val totalSavedAmount: Double = 0.0,
     val savingsStreakDays: Int = 0,
     val last7DaysSavings: List<DailySavingsBar> = emptyList(),
     val heatmap90Days: List<HeatmapDayCell> = emptyList(),
     val heatmapActiveDaysCount: Int = 0,
+    val weeklyReview: ReviewSummary = ReviewSummary(periodLabel = "This Week", totalDays = 7),
+    val monthlyReview: ReviewSummary = ReviewSummary(periodLabel = "Last 30 Days", totalDays = 30),
     val fastingSessions: List<FastingSessionEntity> = emptyList(),
     val activeFast: FastingSessionEntity? = null,
     val weightEntries: List<WeightEntryEntity> = emptyList(),
@@ -143,22 +170,25 @@ class PulseDayViewModel(
 ) : ViewModel() {
 
     private val todayKeyFlow = MutableStateFlow(DateUtils.todayKey())
+    private val currentHourFlow = MutableStateFlow(DateUtils.hourOfDay())
 
-    init {
-        // Low-frequency midnight rollover check (never triggers 1-Hz UI recompositions)
-        viewModelScope.launch {
-            while (true) {
-                delay(60_000L)
-                val latestDay = DateUtils.todayKey()
-                if (todayKeyFlow.value != latestDay) {
-                    todayKeyFlow.value = latestDay
-                }
-            }
+    /**
+     * Event-driven day & time-of-day refresh called on lifecycle resume—avoids a
+     * perpetual background polling loop while ensuring greetings and date rollover stay exact.
+     */
+    fun refreshTodayIfNeeded() {
+        val latestDay = DateUtils.todayKey()
+        if (todayKeyFlow.value != latestDay) {
+            todayKeyFlow.value = latestDay
+        }
+        val latestHour = DateUtils.hourOfDay()
+        if (currentHourFlow.value != latestHour) {
+            currentHourFlow.value = latestHour
         }
     }
 
     /**
-     * Dedicated 1-second clock stream that ONLY ticks while a fast is active.
+     * Dedicated 1-second clock stream that ONLY ticks while a fast is active and UI is visible.
      * Observed exclusively inside the fasting timer cards to keep all other screens at 0 wasted recompositions.
      */
     val fastingNowMillis: StateFlow<Long> = repository.activeFast
@@ -178,18 +208,27 @@ class PulseDayViewModel(
         }
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000L),
+            started = SharingStarted.WhileSubscribed(1000L),
             initialValue = System.currentTimeMillis()
         )
+
+    private val timeAnchorFlow = combine(todayKeyFlow, currentHourFlow) { day, hour -> day to hour }
+
+    private val savingsBundleFlow = combine(
+        repository.savings,
+        repository.savingsPots
+    ) { savings, pots ->
+        savings to pots
+    }
 
     private val coreDataFlow = combine(
         repository.notes,
         repository.events,
-        repository.savings,
+        savingsBundleFlow,
         repository.fastingSessions,
         repository.activeFast
-    ) { notes, events, savings, fasts, activeFast ->
-        CoreBundle(notes, events, savings, fasts, activeFast)
+    ) { notes, events, (savings, pots), fasts, activeFast ->
+        CoreBundle(notes, events, savings, pots, fasts, activeFast)
     }
 
     private val todayWaterFlow: Flow<Int> = todayKeyFlow.flatMapLatest { dayKey ->
@@ -207,15 +246,33 @@ class PulseDayViewModel(
     }
 
     val uiState: StateFlow<PulseDayUiState> = combine(
-        todayKeyFlow,
+        timeAnchorFlow,
         coreDataFlow,
         wellnessAndSettingsFlow
-    ) { today, core, wellness ->
+    ) { (today, currentHour), core, wellness ->
         val todayEvents = core.events.filter { it.dateKey == today }
         val savingsByDate = core.savings.groupBy { it.dateKey }
             .mapValues { (_, list) -> list.sumOf { it.amount } }
         val todaySaved = savingsByDate[today] ?: 0.0
         val totalSaved = core.savings.sumOf { it.amount }
+
+        val entriesByPot = core.savings
+            .filter { it.potId != null }
+            .groupBy { it.potId!! }
+            .mapValues { (_, list) -> list.sumOf { it.amount } }
+
+        val potsUi = core.savingsPots.map { pot ->
+            val target = pot.targetAmount.coerceAtLeast(1.0)
+            val saved = (pot.initialAmount + (entriesByPot[pot.id] ?: 0.0)).coerceAtLeast(0.0)
+            val progress = (saved / target).toFloat().coerceIn(0f, 1f)
+            val remaining = (target - saved).coerceAtLeast(0.0)
+            SavingsPotUi(
+                pot = pot,
+                savedAmount = saved,
+                progress = progress,
+                remainingAmount = remaining
+            )
+        }
 
         val savedDates = savingsByDate.filterValues { it > 0.0 }.keys
         var savingsStreak = 0
@@ -315,18 +372,51 @@ class PulseDayViewModel(
         }
         val activeHeatmapDays = heatmapCells.count { it.level > 0 }
 
+        val bestStreakOverall = maxOf(
+            savingsStreak,
+            habitStreaks.values.maxOrNull() ?: 0
+        )
+
+        val weeklyReview = buildReviewSummary(
+            label = "This Week",
+            days = 7,
+            savingsByDate = savingsByDate,
+            habitsByDate = habitsByDate,
+            completedEventsByDate = completedEventsByDate,
+            fastingSessions = core.fastingSessions,
+            weightEntries = wellness.weightEntries,
+            heatmapCells = heatmapCells,
+            bestStreakDays = bestStreakOverall
+        )
+
+        val monthlyReview = buildReviewSummary(
+            label = "Last 30 Days",
+            days = 30,
+            savingsByDate = savingsByDate,
+            habitsByDate = habitsByDate,
+            completedEventsByDate = completedEventsByDate,
+            fastingSessions = core.fastingSessions,
+            weightEntries = wellness.weightEntries,
+            heatmapCells = heatmapCells,
+            bestStreakDays = bestStreakOverall
+        )
+
         PulseDayUiState(
             todayKey = today,
+            currentHour = currentHour,
             notes = core.notes,
             events = core.events,
             todayEvents = todayEvents,
             savings = core.savings,
+            savingsPots = potsUi,
             todaySavedAmount = todaySaved,
             totalSavedAmount = totalSaved,
             savingsStreakDays = savingsStreak,
             last7DaysSavings = last7Days,
             heatmap90Days = heatmapCells,
             heatmapActiveDaysCount = activeHeatmapDays,
+            weeklyReview = weeklyReview,
+            monthlyReview = monthlyReview,
             fastingSessions = core.fastingSessions,
             activeFast = core.activeFast,
             weightEntries = wellness.weightEntries,
@@ -345,6 +435,52 @@ class PulseDayViewModel(
             started = SharingStarted.WhileSubscribed(5000L),
             initialValue = PulseDayUiState()
         )
+
+    private fun buildReviewSummary(
+        label: String,
+        days: Int,
+        savingsByDate: Map<String, Double>,
+        habitsByDate: Map<String, Int>,
+        completedEventsByDate: Map<String, Int>,
+        fastingSessions: List<FastingSessionEntity>,
+        weightEntries: List<WeightEntryEntity>,
+        heatmapCells: List<HeatmapDayCell>,
+        bestStreakDays: Int
+    ): ReviewSummary {
+        val windowKeys = (-(days - 1)..0).map { DateUtils.keyForOffsetDays(it) }.toSet()
+        val totalSaved = windowKeys.sumOf { savingsByDate[it] ?: 0.0 }
+        val habitsCompleted = windowKeys.sumOf { habitsByDate[it] ?: 0 }
+        val completedEvents = windowKeys.sumOf { completedEventsByDate[it] ?: 0 }
+
+        val periodFasts = fastingSessions.filter { session ->
+            val end = session.endTimeMillis ?: return@filter false
+            end > session.startTimeMillis && windowKeys.contains(DateUtils.formatTimestampToDateKey(session.startTimeMillis))
+        }
+        val fastingHours = periodFasts.sumOf { session ->
+            val end = session.endTimeMillis ?: session.startTimeMillis
+            ((end - session.startTimeMillis).coerceAtLeast(0L)) / 3_600_000.0
+        }
+
+        val periodWeights = weightEntries.filter { windowKeys.contains(it.dateKey) }
+        val weightDelta = if (periodWeights.size >= 2) {
+            periodWeights.first().weightKg - periodWeights.last().weightKg
+        } else null
+
+        val activeDays = heatmapCells.takeLast(days).count { it.level > 0 }
+
+        return ReviewSummary(
+            periodLabel = label,
+            totalDays = days,
+            totalSaved = totalSaved,
+            habitsCompleted = habitsCompleted,
+            fastingHours = fastingHours,
+            completedFasts = periodFasts.size,
+            completedEvents = completedEvents,
+            activeDays = activeDays,
+            bestStreakDays = bestStreakDays,
+            weightDeltaKg = weightDelta
+        )
+    }
 
     // --- Notes ---
     fun saveNote(
@@ -405,12 +541,13 @@ class PulseDayViewModel(
     fun toggleEventCompleted(event: CalendarEventEntity) =
         viewModelScope.launch { repository.toggleEventCompleted(event) }
 
-    // --- Savings ---
+    // --- Savings & Pots ---
     fun addSavings(
         amount: Double,
         note: String,
         category: String,
-        dateKey: String = uiState.value.todayKey
+        dateKey: String = uiState.value.todayKey,
+        potId: Long? = null
     ) {
         if (amount <= 0.0) return
         viewModelScope.launch {
@@ -419,13 +556,47 @@ class PulseDayViewModel(
                     dateKey = dateKey,
                     amount = amount,
                     note = note.trim().ifBlank { category },
-                    category = category
+                    category = category,
+                    potId = potId
                 )
             )
         }
     }
 
     fun deleteSavings(id: Long) = viewModelScope.launch { repository.deleteSavings(id) }
+
+    fun createSavingsPot(
+        name: String,
+        targetAmount: Double,
+        initialAmount: Double = 0.0,
+        iconKey: String = "savings"
+    ) {
+        val cleanName = name.trim()
+        if (cleanName.isBlank() || targetAmount <= 0.0) return
+        viewModelScope.launch {
+            repository.saveSavingsPot(
+                SavingsPotEntity(
+                    name = cleanName,
+                    targetAmount = targetAmount.coerceAtLeast(1.0),
+                    initialAmount = initialAmount.coerceAtLeast(0.0),
+                    iconKey = iconKey
+                )
+            )
+        }
+    }
+
+    fun contributeToPot(pot: SavingsPotEntity, amount: Double) {
+        if (amount <= 0.0) return
+        addSavings(
+            amount = amount,
+            note = "Saved for ${pot.name}",
+            category = "Goal",
+            dateKey = uiState.value.todayKey,
+            potId = pot.id
+        )
+    }
+
+    fun deleteSavingsPot(potId: Long) = viewModelScope.launch { repository.deleteSavingsPot(potId) }
 
     // --- Fasting ---
     fun startFast(protocol: String, targetHours: Int) {
@@ -480,8 +651,7 @@ class PulseDayViewModel(
 
     fun adjustWater(deltaMl: Int) {
         val today = uiState.value.todayKey
-        val next = (uiState.value.todayWaterMl + deltaMl).coerceIn(0, 10000)
-        viewModelScope.launch { repository.updateWater(today, next) }
+        viewModelScope.launch { repository.adjustWaterDelta(today, deltaMl) }
     }
 
     // --- Settings ---
@@ -517,6 +687,7 @@ class PulseDayViewModel(
         val notes: List<NoteEntity>,
         val events: List<CalendarEventEntity>,
         val savings: List<SavingsEntryEntity>,
+        val savingsPots: List<SavingsPotEntity>,
         val fastingSessions: List<FastingSessionEntity>,
         val activeFast: FastingSessionEntity?
     )

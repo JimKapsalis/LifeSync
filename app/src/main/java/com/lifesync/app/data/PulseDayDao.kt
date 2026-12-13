@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
@@ -49,6 +50,25 @@ interface PulseDayDao {
 
     @Query("DELETE FROM savings_entries WHERE id = :id")
     suspend fun deleteSavings(id: Long)
+
+    // --- Savings Pots ---
+    @Query("SELECT * FROM savings_pots ORDER BY createdAt ASC")
+    fun observeSavingsPots(): Flow<List<SavingsPotEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertSavingsPot(pot: SavingsPotEntity): Long
+
+    @Query("UPDATE savings_entries SET potId = NULL WHERE potId = :potId")
+    suspend fun unlinkSavingsEntriesFromPot(potId: Long)
+
+    @Query("DELETE FROM savings_pots WHERE id = :potId")
+    suspend fun deleteSavingsPot(potId: Long)
+
+    @Transaction
+    suspend fun deleteSavingsPotSafely(potId: Long) {
+        unlinkSavingsEntriesFromPot(potId)
+        deleteSavingsPot(potId)
+    }
 
     // --- Fasting ---
     @Query("SELECT * FROM fasting_sessions ORDER BY startTimeMillis DESC")
@@ -107,8 +127,18 @@ interface PulseDayDao {
     @Query("SELECT * FROM daily_water WHERE dateKey = :dateKey")
     fun observeWaterForDate(dateKey: String): Flow<DailyWaterEntity?>
 
+    @Query("SELECT * FROM daily_water WHERE dateKey = :dateKey")
+    suspend fun getWaterOnce(dateKey: String): DailyWaterEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertWater(water: DailyWaterEntity)
+
+    @Transaction
+    suspend fun adjustWaterDelta(dateKey: String, deltaMl: Int) {
+        val current = getWaterOnce(dateKey)?.amountMl ?: 0
+        val next = (current + deltaMl).coerceIn(0, 10_000)
+        upsertWater(DailyWaterEntity(dateKey = dateKey, amountMl = next))
+    }
 
     // --- Settings ---
     @Query("SELECT * FROM user_settings WHERE id = 1")

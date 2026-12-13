@@ -28,12 +28,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.EventNote
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.EventNote
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -221,7 +221,7 @@ fun CalendarScreen(
             if (selectedDayEvents.isEmpty()) {
                 item {
                     EmptyStateCard(
-                        icon = Icons.Rounded.EventNote,
+                        icon = Icons.AutoMirrored.Rounded.EventNote,
                         title = stringResource(R.string.empty_events_title),
                         subtitle = stringResource(R.string.empty_events_subtitle),
                         accentColor = MaterialTheme.colorScheme.tertiary,

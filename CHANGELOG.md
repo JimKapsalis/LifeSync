@@ -2,6 +2,14 @@
 
 All notable changes to **LifeSync** are documented here. Release tags always follow `vX.Y` matching the app version and APK filename (`LifeSync-vX.Y.apk`).
 
+## [v1.3] — 2026-12-13
+
+- **Weekly & Monthly Review**: Added a clean Progress Review card on the Today Hub that toggles between This Week (7 days) and Last 30 Days to summarize your total saved, habits completed, hours fasted, active days, best streak, and weight change.
+- **Customizable Savings Pots**: Create named savings goals (like Emergency Fund, Summer Trip, or New Phone) with live progress bars, one-tap `+$10` / `+$25` pot deposits, and optional pot assignment when logging custom savings—deleting a pot keeps your past savings history intact.
+- **Clean Editorial UI & Bug Fixes**: Restored the original calm editorial card layout across Today, Savings, and Wellness, fixed same-day time-of-day greeting refreshes when resuming the app, and improved idle battery efficiency.
+
+---
+
 ## [v1.2] — 2026-12-10
 
 - **Unified LifeSync identity**: App label, package (`com.lifesync.app`), source tree, release tags (`v1.2`), and APK name (`LifeSync-v1.2.apk`) now all match cleanly.

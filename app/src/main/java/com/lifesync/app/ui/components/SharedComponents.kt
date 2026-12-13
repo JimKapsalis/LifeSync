@@ -4,11 +4,7 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -37,10 +32,15 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.FitnessCenter
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Medication
+import androidx.compose.material.icons.rounded.MonitorWeight
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.rounded.TaskAlt
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -60,9 +60,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -71,177 +68,278 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lifesync.app.R
 import com.lifesync.app.data.UserSettingsEntity
 import com.lifesync.app.notifications.ReminderScheduler
 import com.lifesync.app.ui.HeatmapDayCell
+import com.lifesync.app.ui.ReviewSummary
 import com.lifesync.app.ui.theme.JetBrainsMonoFontFamily
 import com.lifesync.app.ui.theme.LocalPulseDayAccents
 import com.lifesync.app.util.DateUtils
 import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
-
-enum class BentoLeafCorner {
-    BottomEnd,
-    BottomStart,
-    TopEnd,
-    TopStart
-}
-
-fun asymmetricBentoShape(
-    leafCorner: BentoLeafCorner = BentoLeafCorner.BottomEnd,
-    outerRadius: Dp = 28.dp,
-    leafRadius: Dp = 44.dp
-): RoundedCornerShape = when (leafCorner) {
-    BentoLeafCorner.BottomEnd -> RoundedCornerShape(
-        topStart = outerRadius,
-        topEnd = outerRadius,
-        bottomStart = outerRadius,
-        bottomEnd = leafRadius
-    )
-    BentoLeafCorner.BottomStart -> RoundedCornerShape(
-        topStart = outerRadius,
-        topEnd = outerRadius,
-        bottomStart = leafRadius,
-        bottomEnd = outerRadius
-    )
-    BentoLeafCorner.TopEnd -> RoundedCornerShape(
-        topStart = outerRadius,
-        topEnd = leafRadius,
-        bottomStart = outerRadius,
-        bottomEnd = outerRadius
-    )
-    BentoLeafCorner.TopStart -> RoundedCornerShape(
-        topStart = leafRadius,
-        topEnd = outerRadius,
-        bottomStart = outerRadius,
-        bottomEnd = outerRadius
-    )
-}
 
 /**
- * Circular dotted ring gauge inspired by modern bento dashboard widgets.
+ * Calm editorial Weekly & Monthly Review summary card with period toggle.
  */
 @Composable
-fun DottedProgressRing(
-    progress: Float,
-    activeColor: Color,
-    inactiveColor: Color,
-    modifier: Modifier = Modifier,
-    dotCount: Int = 24,
-    dotRadius: Dp = 3.2.dp,
-    ringInset: Dp = 10.dp,
-    centerContent: @Composable () -> Unit = {}
-) {
-    val animatedProgress by animateFloatAsState(
-        targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
-        label = "dotted_ring_progress"
-    )
-    Box(
-        modifier = modifier,
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val radius = (size.minDimension / 2f) - ringInset.toPx()
-            val center = Offset(size.width / 2f, size.height / 2f)
-            val baseDotPx = dotRadius.toPx()
-            val activeCount = (animatedProgress * dotCount).toInt()
-            val partialFrac = (animatedProgress * dotCount) - activeCount
-
-            for (i in 0 until dotCount) {
-                val angleDeg = -90.0 + (360.0 * i / dotCount)
-                val angleRad = angleDeg * (PI / 180.0)
-                val x = center.x + radius * cos(angleRad).toFloat()
-                val y = center.y + radius * sin(angleRad).toFloat()
-
-                val isFilled = i < activeCount || (i == 0 && animatedProgress > 0.01f)
-                val isPartial = i == activeCount && partialFrac > 0.15f
-
-                val dotColor = when {
-                    isFilled -> activeColor
-                    isPartial -> activeColor.copy(alpha = 0.45f + 0.55f * partialFrac)
-                    else -> inactiveColor
-                }
-                val r = when {
-                    isFilled -> baseDotPx * 1.06f
-                    isPartial -> baseDotPx
-                    else -> baseDotPx * 0.90f
-                }
-
-                drawCircle(
-                    color = dotColor,
-                    radius = r,
-                    center = Offset(x, y)
-                )
-            }
-        }
-        centerContent()
-    }
-}
-
-/**
- * Multi-pill segmented progress bar with leading decorative capsule ticks and a rounded main track.
- */
-@Composable
-fun SegmentedCapsuleProgressBar(
-    segments: List<Pair<Float, Color>>,
-    trackColor: Color,
+fun WeeklyMonthlyReviewCard(
+    weekly: ReviewSummary,
+    monthly: ReviewSummary,
+    currencySymbol: String,
+    useLbs: Boolean,
     modifier: Modifier = Modifier
 ) {
-    Canvas(
+    val accents = LocalPulseDayAccents.current
+    var showMonthly by remember { mutableStateOf(false) }
+    val review = if (showMonthly) monthly else weekly
+
+    val fastingLabel = remember(review.fastingHours) {
+        if (review.fastingHours >= 10.0) {
+            String.format(Locale.US, "%.0fh", review.fastingHours)
+        } else {
+            String.format(Locale.US, "%.1fh", review.fastingHours)
+        }
+    }
+
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier
             .fillMaxWidth()
-            .height(10.dp)
+            .testTag("review_card")
     ) {
-        val h = size.height
-        val r = CornerRadius(h / 2f, h / 2f)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Progress Review",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = if (showMonthly) "Last 30 days snapshot" else "Last 7 days snapshot",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
 
-        // Leading decorative capsule ticks
-        val tickWidth = 4.dp.toPx()
-        val gap = 3.5.dp.toPx()
-        var cursorX = 0f
+                // Clean segmented pill switcher
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        ReviewTogglePill(
+                            label = "Week",
+                            selected = !showMonthly,
+                            onClick = { showMonthly = false },
+                            modifier = Modifier.testTag("review_tab_week")
+                        )
+                        ReviewTogglePill(
+                            label = "30 Days",
+                            selected = showMonthly,
+                            onClick = { showMonthly = true },
+                            modifier = Modifier.testTag("review_tab_month")
+                        )
+                    }
+                }
+            }
 
-        segments.take(4).forEach { (_, color) ->
-            drawRoundRect(
-                color = color,
-                topLeft = Offset(cursorX, 0f),
-                size = Size(tickWidth, h),
-                cornerRadius = r
-            )
-            cursorX += tickWidth + gap
+            // 2x2 KPI grid
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ReviewMetricTile(
+                    icon = Icons.Rounded.Savings,
+                    label = "Saved",
+                    value = DateUtils.formatCurrency(review.totalSaved, currencySymbol),
+                    sublabel = review.periodLabel,
+                    accent = accents.savings,
+                    modifier = Modifier.weight(1f)
+                )
+                ReviewMetricTile(
+                    icon = Icons.Rounded.TaskAlt,
+                    label = "Habits",
+                    value = "${review.habitsCompleted}",
+                    sublabel = if (review.completedEvents > 0) "${review.completedEvents} tasks done" else "check-ins",
+                    accent = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ReviewMetricTile(
+                    icon = Icons.Rounded.Timer,
+                    label = "Fasting",
+                    value = fastingLabel,
+                    sublabel = "${review.completedFasts} fast${if (review.completedFasts == 1) "" else "s"} logged",
+                    accent = accents.fasting,
+                    modifier = Modifier.weight(1f)
+                )
+                ReviewMetricTile(
+                    icon = Icons.Rounded.LocalFireDepartment,
+                    label = "Active Days",
+                    value = "${review.activeDays}/${review.totalDays}",
+                    sublabel = if (review.bestStreakDays > 0) "Best ${review.bestStreakDays}d run" else "Build momentum",
+                    accent = accents.hydration,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            // Optional weight delta & concise summary footer
+            val weightDelta = review.weightDeltaKg
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = buildReviewSummaryLine(review),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (weightDelta != null) {
+                    Spacer(Modifier.width(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = accents.weight.copy(alpha = 0.14f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MonitorWeight,
+                                contentDescription = null,
+                                tint = accents.weight,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = DateUtils.formatWeightDelta(weightDelta, useLbs),
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFamily = JetBrainsMonoFontFamily,
+                                    fontWeight = FontWeight.Bold
+                                ),
+                                color = accents.weight
+                            )
+                        }
+                    }
+                }
+            }
         }
+    }
+}
 
-        // Main capsule track
-        val trackStart = cursorX + 2.dp.toPx()
-        val trackWidth = (size.width - trackStart).coerceAtLeast(16.dp.toPx())
-        drawRoundRect(
-            color = trackColor,
-            topLeft = Offset(trackStart, 0f),
-            size = Size(trackWidth, h),
-            cornerRadius = r
+@Composable
+private fun ReviewTogglePill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        modifier = modifier
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+            ),
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
         )
+    }
+}
 
-        // Primary progress fill inside the main track
-        val totalProgress = segments.map { it.first.coerceIn(0f, 1f) }.average().toFloat().coerceIn(0f, 1f)
-        val primaryColor = segments.firstOrNull()?.second ?: Color.White
-        if (totalProgress > 0.01f) {
-            val fillW = (trackWidth * totalProgress).coerceAtLeast(h)
-            drawRoundRect(
-                color = primaryColor,
-                topLeft = Offset(trackStart, 0f),
-                size = Size(fillW.coerceAtMost(trackWidth), h),
-                cornerRadius = r
+@Composable
+private fun ReviewMetricTile(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    sublabel: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+            Text(
+                text = value,
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFamily = JetBrainsMonoFontFamily,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = sublabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
+}
+
+private fun buildReviewSummaryLine(review: ReviewSummary): String = when {
+    review.activeDays == 0 -> "Log a saving, habit, or fast to populate your ${review.periodLabel.lowercase(Locale.US)} review."
+    review.activeDays == review.totalDays -> "Perfect ${review.totalDays}-for-${review.totalDays} consistency in ${review.periodLabel.lowercase(Locale.US)}."
+    review.activeDays >= (review.totalDays * 0.65).toInt() -> "Strong rhythm — active on ${review.activeDays} of ${review.totalDays} days."
+    else -> "Steady progress across ${review.activeDays} active day${if (review.activeDays == 1) "" else "s"}."
 }
 
 /**
@@ -263,12 +361,6 @@ fun ConsistencyHeatmapCard(
         mutableStateOf(cells.lastOrNull())
     }
 
-    val shape = asymmetricBentoShape(
-        leafCorner = BentoLeafCorner.BottomEnd,
-        outerRadius = 26.dp,
-        leafRadius = 40.dp
-    )
-
     fun colorForLevel(level: Int): Color = when (level) {
         0 -> emptyCellColor
         1 -> baseColor.copy(alpha = 0.28f)
@@ -282,7 +374,7 @@ fun ConsistencyHeatmapCard(
     }
 
     Surface(
-        shape = shape,
+        shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier

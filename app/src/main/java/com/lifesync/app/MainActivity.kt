@@ -55,6 +55,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -145,6 +146,10 @@ fun PulseDayApp(
         }
     )
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshTodayIfNeeded()
+        onPauseOrDispose { }
+    }
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: "today"
@@ -327,10 +332,13 @@ fun PulseDayApp(
                             SavingsScreen(
                                 uiState = uiState,
                                 bottomNavPadding = floatingBottomClearance,
-                                onAddSavings = { amount, note, category ->
-                                    viewModel.addSavings(amount, note, category)
+                                onAddSavings = { amount, note, category, potId ->
+                                    viewModel.addSavings(amount, note, category, potId = potId)
                                 },
                                 onDeleteSavings = viewModel::deleteSavings,
+                                onCreatePot = viewModel::createSavingsPot,
+                                onContributeToPot = viewModel::contributeToPot,
+                                onDeletePot = viewModel::deleteSavingsPot,
                                 onOpenSettings = { showSettings = true },
                                 onPinSavingsWidget = {
                                     val pinned = SavingsWidgetProvider.requestPinWidget(activityContext)

@@ -80,7 +80,8 @@ object ReminderScheduler {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+        // Use Doze-friendly inexact scheduling for daily check-in nudges to preserve battery
+        alarmManager.set(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
     }
 
     fun cancelDailyReminder(context: Context) {
@@ -194,8 +195,10 @@ class ReminderReceiver : BroadcastReceiver() {
                     body = "Log today's savings win and check off your remaining daily habits to keep your streak alive.",
                     targetTab = "today"
                 )
-                val hour = intent.getIntExtra(ReminderScheduler.EXTRA_HOUR, 20)
-                ReminderScheduler.scheduleDailyReminder(context, hour)
+                if (ReminderScheduler.hasNotificationPermission(context)) {
+                    val hour = intent.getIntExtra(ReminderScheduler.EXTRA_HOUR, 20)
+                    ReminderScheduler.scheduleDailyReminder(context, hour)
+                }
             }
             ReminderScheduler.TYPE_FASTING_DONE -> {
                 val protocol = intent.getStringExtra(ReminderScheduler.EXTRA_PROTOCOL) ?: "fasting"

@@ -91,20 +91,14 @@ import com.lifesync.app.data.FastingSessionEntity
 import com.lifesync.app.data.WeightEntryEntity
 import com.lifesync.app.ui.FastingMetrics
 import com.lifesync.app.ui.PulseDayUiState
-import com.lifesync.app.ui.components.BentoLeafCorner
-import com.lifesync.app.ui.components.DottedProgressRing
 import com.lifesync.app.ui.components.EmptyStateCard
 import com.lifesync.app.ui.components.RollingMetricText
 import com.lifesync.app.ui.components.SectionHeader
 import com.lifesync.app.ui.components.StaggeredEntrance
-import com.lifesync.app.ui.components.asymmetricBentoShape
 import com.lifesync.app.ui.theme.JetBrainsMonoFontFamily
 import com.lifesync.app.ui.theme.LocalPulseDayAccents
 import com.lifesync.app.util.DateUtils
 import kotlinx.coroutines.flow.StateFlow
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 @Composable
 fun WellnessScreen(
@@ -338,18 +332,6 @@ private fun FastingTimerSection(
     )
     val phase = FastingMetrics.phaseFor(activeFast, nowMillis)
 
-    // Subtle liquid breathing aura while fasting is active
-    val infiniteTransition = rememberInfiniteTransition(label = "fasting_aura")
-    val pulseFactor by infiniteTransition.animateFloat(
-        initialValue = 0.08f,
-        targetValue = 0.22f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2000, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "fasting_aura_alpha"
-    )
-
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surface,
@@ -378,78 +360,72 @@ private fun FastingTimerSection(
 
             Spacer(Modifier.height(20.dp))
 
-            Surface(
-                shape = RoundedCornerShape(42.dp),
-                color = accents.fasting.copy(alpha = 0.14f),
-                border = BorderStroke(1.dp, accents.fasting.copy(alpha = 0.28f)),
-                modifier = Modifier.size(236.dp)
+            Box(
+                modifier = Modifier.size(224.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val accent = accents.fasting
-                    if (isActive) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val center = Offset(size.width / 2f, size.height / 2f)
-                            drawCircle(
-                                brush = Brush.radialGradient(
-                                    colors = listOf(
-                                        accent.copy(alpha = pulseFactor),
-                                        Color.Transparent
-                                    ),
-                                    center = center,
-                                    radius = size.minDimension / 2f
-                                ),
-                                radius = size.minDimension / 2f,
-                                center = center
-                            )
-                        }
-                    }
-
-                    DottedProgressRing(
-                        progress = animatedProgress,
-                        activeColor = accents.fasting,
-                        inactiveColor = accents.fasting.copy(alpha = 0.25f),
-                        dotCount = 32,
-                        dotRadius = 4.2.dp,
-                        ringInset = 22.dp,
+                if (isActive) {
+                    FastingBreathingAura(
+                        accent = accents.fasting,
                         modifier = Modifier.fillMaxSize()
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.background.copy(alpha = 0.78f)
-                            ) {
-                                Text(
-                                    text = if (isActive) "ELAPSED (${activeFast.protocol})" else "TARGET ${selectedHours}H",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = accents.fasting,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                text = if (isActive) DateUtils.formatDurationHms(elapsed) else "00:00:00",
-                                style = MaterialTheme.typography.displayMedium.copy(fontFamily = JetBrainsMonoFontFamily),
-                                color = if (isActive) accents.fasting else MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            if (isActive) {
-                                val remaining = (targetMillis - elapsed).coerceAtLeast(0L)
-                                Text(
-                                    text = if (remaining == 0L) "Goal reached!" else "${DateUtils.formatDurationCompact(remaining)} left",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            } else {
-                                Text(
-                                    text = "Tap Start when ready",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
+                    )
+                }
+
+                val ringAccent = accents.fasting
+                val ringTrack = accents.fasting.copy(alpha = 0.16f)
+
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val strokePx = 18.dp.toPx()
+                    val inset = strokePx / 2f
+                    val arcSize = Size(size.width - strokePx, size.height - strokePx)
+                    drawArc(
+                        color = ringTrack,
+                        startAngle = -90f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        topLeft = Offset(inset, inset),
+                        size = arcSize,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                    )
+                    if (animatedProgress > 0f) {
+                        drawArc(
+                            color = ringAccent,
+                            startAngle = -90f,
+                            sweepAngle = 360f * animatedProgress,
+                            useCenter = false,
+                            topLeft = Offset(inset, inset),
+                            size = arcSize,
+                            style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                        )
+                    }
+                }
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = if (isActive) "ELAPSED (${activeFast.protocol})" else "TARGET ${selectedHours}H",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = if (isActive) DateUtils.formatDurationHms(elapsed) else "00:00:00",
+                        style = MaterialTheme.typography.displayMedium.copy(fontFamily = JetBrainsMonoFontFamily),
+                        color = if (isActive) accents.fasting else MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    if (isActive) {
+                        val remaining = (targetMillis - elapsed).coerceAtLeast(0L)
+                        Text(
+                            text = if (remaining == 0L) "Goal reached!" else "${DateUtils.formatDurationCompact(remaining)} left",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    } else {
+                        Text(
+                            text = "Tap Start when ready",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -531,6 +507,42 @@ private fun FastingTimerSection(
     }
 }
 
+/**
+ * Composed ONLY while a fast is actively running so idle Wellness screens run at 0 FPS
+ * (zero GPU/CPU animation drain). Reads animated alpha inside Canvas draw scope to avoid recomposition.
+ */
+@Composable
+private fun FastingBreathingAura(
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    val infiniteTransition = rememberInfiniteTransition(label = "fasting_aura")
+    val pulseFactorState = infiniteTransition.animateFloat(
+        initialValue = 0.08f,
+        targetValue = 0.22f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "fasting_aura_alpha"
+    )
+    Canvas(modifier = modifier) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    accent.copy(alpha = pulseFactorState.value),
+                    Color.Transparent
+                ),
+                center = center,
+                radius = size.minDimension / 2f
+            ),
+            radius = size.minDimension / 2f,
+            center = center
+        )
+    }
+}
+
 @Composable
 private fun FastingHistoryRow(
     session: FastingSessionEntity,
@@ -540,16 +552,11 @@ private fun FastingHistoryRow(
     val accents = LocalPulseDayAccents.current
     val durationMillis = ((session.endTimeMillis ?: session.startTimeMillis) - session.startTimeMillis).coerceAtLeast(0L)
     val goalReached = durationMillis >= session.targetHours * 3_600_000L
-    val shape = asymmetricBentoShape(
-        leafCorner = BentoLeafCorner.TopEnd,
-        outerRadius = 22.dp,
-        leafRadius = 32.dp
-    )
 
     Surface(
-        shape = shape,
-        color = accents.fasting.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, accents.fasting.copy(alpha = 0.28f)),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
@@ -559,8 +566,8 @@ private fun FastingHistoryRow(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.78f)),
+                    .clip(CircleShape)
+                    .background(accents.fasting.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(

@@ -24,23 +24,34 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.FlightTakeoff
+import androidx.compose.material.icons.rounded.HealthAndSafety
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,6 +70,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -66,20 +78,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.lifesync.app.R
 import com.lifesync.app.data.SavingsEntryEntity
+import com.lifesync.app.data.SavingsPotEntity
 import com.lifesync.app.ui.DailySavingsBar
 import com.lifesync.app.ui.PulseDayUiState
-import com.lifesync.app.ui.components.BentoLeafCorner
-import com.lifesync.app.ui.components.DottedProgressRing
+import com.lifesync.app.ui.SavingsPotUi
 import com.lifesync.app.ui.components.EmptyStateCard
 import com.lifesync.app.ui.components.RollingMetricText
 import com.lifesync.app.ui.components.SectionHeader
-import com.lifesync.app.ui.components.SegmentedCapsuleProgressBar
-import com.lifesync.app.ui.components.asymmetricBentoShape
 import com.lifesync.app.ui.theme.JetBrainsMonoFontFamily
 import com.lifesync.app.ui.theme.LocalPulseDayAccents
 import com.lifesync.app.util.DateUtils
@@ -88,8 +98,11 @@ import com.lifesync.app.util.DateUtils
 fun SavingsScreen(
     uiState: PulseDayUiState,
     bottomNavPadding: Dp,
-    onAddSavings: (amount: Double, note: String, category: String) -> Unit,
+    onAddSavings: (amount: Double, note: String, category: String, potId: Long?) -> Unit,
     onDeleteSavings: (Long) -> Unit,
+    onCreatePot: (name: String, targetAmount: Double, initialAmount: Double, iconKey: String) -> Unit,
+    onContributeToPot: (SavingsPotEntity, Double) -> Unit,
+    onDeletePot: (Long) -> Unit,
     onOpenSettings: () -> Unit,
     onPinSavingsWidget: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -105,15 +118,33 @@ fun SavingsScreen(
         label = "savings_ring_progress"
     )
     var showAddDialog by remember { mutableStateOf(false) }
+    var showAddPotDialog by remember { mutableStateOf(false) }
+
+    val potNamesById = remember(uiState.savingsPots) {
+        uiState.savingsPots.associate { it.pot.id to it.pot.name }
+    }
 
     if (showAddDialog) {
         AddSavingsDialog(
             currencySymbol = sym,
+            pots = uiState.savingsPots,
             onDismiss = { showAddDialog = false },
-            onSave = { amount, note, category ->
+            onSave = { amount, note, category, potId ->
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onAddSavings(amount, note, category)
+                onAddSavings(amount, note, category, potId)
                 showAddDialog = false
+            }
+        )
+    }
+
+    if (showAddPotDialog) {
+        AddSavingsPotDialog(
+            currencySymbol = sym,
+            onDismiss = { showAddPotDialog = false },
+            onSave = { name, target, initial, iconKey ->
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onCreatePot(name, target, initial, iconKey)
+                showAddPotDialog = false
             }
         )
     }
@@ -149,10 +180,10 @@ fun SavingsScreen(
                 }
             }
 
-            // Hero Dotted Progress Ring + Bento Summary Card
+            // Smooth Arc Circular Goal Ring + Summary Card
             item(key = "hero_ring") {
                 Surface(
-                    shape = RoundedCornerShape(30.dp),
+                    shape = MaterialTheme.shapes.extraLarge,
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.fillMaxWidth()
@@ -160,94 +191,124 @@ fun SavingsScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(18.dp),
+                            .padding(20.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        horizontalArrangement = Arrangement.spacedBy(20.dp)
                     ) {
-                        Surface(
-                            shape = RoundedCornerShape(24.dp),
-                            color = accents.savings.copy(alpha = 0.22f),
-                            modifier = Modifier.size(112.dp)
+                        val ringAccent = accents.savings
+                        val ringTrack = accents.savings.copy(alpha = 0.16f)
+
+                        Box(
+                            modifier = Modifier.size(128.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            DottedProgressRing(
-                                progress = animatedProgress,
-                                activeColor = accents.savings,
-                                inactiveColor = accents.savings.copy(alpha = 0.26f),
-                                dotCount = 24,
-                                dotRadius = 3.4.dp,
-                                ringInset = 14.dp,
-                                modifier = Modifier.fillMaxSize()
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(
-                                        text = "${(animatedProgress * 100).toInt()}%",
-                                        style = MaterialTheme.typography.titleLarge.copy(
-                                            fontFamily = JetBrainsMonoFontFamily,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = "of goal",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val strokePx = 14.dp.toPx()
+                                val inset = strokePx / 2f
+                                val arcSize = Size(size.width - strokePx, size.height - strokePx)
+                                drawArc(
+                                    color = ringTrack,
+                                    startAngle = -90f,
+                                    sweepAngle = 360f,
+                                    useCenter = false,
+                                    topLeft = Offset(inset, inset),
+                                    size = arcSize,
+                                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                                )
+                                if (animatedProgress > 0f) {
+                                    drawArc(
+                                        color = ringAccent,
+                                        startAngle = -90f,
+                                        sweepAngle = 360f * animatedProgress,
+                                        useCenter = false,
+                                        topLeft = Offset(inset, inset),
+                                        size = arcSize,
+                                        style = Stroke(width = strokePx, cap = StrokeCap.Round)
                                     )
                                 }
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(
+                                    text = "${(animatedProgress * 100).toInt()}%",
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontFamily = JetBrainsMonoFontFamily,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = accents.savings
+                                )
+                                Text(
+                                    text = "of goal",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
 
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
+                            Column {
+                                Text(
+                                    text = "Saved Today",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(Modifier.height(2.dp))
                                 RollingMetricText(
                                     text = DateUtils.formatCurrency(uiState.todaySavedAmount, sym),
                                     style = MaterialTheme.typography.headlineLarge.copy(
                                         fontFamily = JetBrainsMonoFontFamily,
-                                        fontSize = 28.sp,
                                         fontWeight = FontWeight.Bold
                                     ),
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Surface(
-                                    shape = RoundedCornerShape(50),
                                     color = accents.savings
-                                ) {
-                                    Text(
-                                        text = "today",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = androidx.compose.ui.graphics.Color(0xFF062E22),
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                    )
-                                }
+                                )
                             }
 
-                            Text(
-                                text = "All-time ${DateUtils.formatCurrency(uiState.totalSavedAmount, sym)} • ${uiState.savingsStreakDays}d streak",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-
-                            SegmentedCapsuleProgressBar(
-                                segments = listOf(
-                                    rawProgress to accents.savings,
-                                    rawProgress to MaterialTheme.colorScheme.primary,
-                                    rawProgress to MaterialTheme.colorScheme.secondary,
-                                    rawProgress to MaterialTheme.colorScheme.tertiary
-                                ),
-                                trackColor = MaterialTheme.colorScheme.surfaceVariant
-                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                                Column {
+                                    Text(
+                                        text = "All-Time Total",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = DateUtils.formatCurrency(uiState.totalSavedAmount, sym),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                                Column {
+                                    Text(
+                                        text = "Streak",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.LocalFireDepartment,
+                                            contentDescription = null,
+                                            tint = accents.fasting,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            text = "${uiState.savingsStreakDays}d",
+                                            style = MaterialTheme.typography.titleSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
             }
 
             // Quick Log Chips + Home Widget Pin Action
-            item {
+            item(key = "quick_add") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -281,7 +342,7 @@ fun SavingsScreen(
                             AssistChip(
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onAddSavings(amount, label, cat)
+                                    onAddSavings(amount, label, cat, null)
                                 },
                                 label = {
                                     Text("+$sym${amount.toInt()} $label")
@@ -293,8 +354,99 @@ fun SavingsScreen(
                 }
             }
 
+            // Customizable Savings Goals & Pots Section
+            item(key = "pots_header") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Savings Pots",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    TextButton(
+                        onClick = { showAddPotDialog = true },
+                        modifier = Modifier.testTag("add_pot_button")
+                    ) {
+                        Text(
+                            text = "+ New Pot",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+
+            if (uiState.savingsPots.isEmpty()) {
+                item(key = "pots_empty") {
+                    Surface(
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                                    .background(accents.savings.copy(alpha = 0.14f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Flag,
+                                    contentDescription = null,
+                                    tint = accents.savings,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Save toward a real goal",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Create named pots like Emergency Fund, Summer Trip, or New Phone.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            OutlinedButton(
+                                onClick = { showAddPotDialog = true },
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier.testTag("empty_add_pot_button")
+                            ) {
+                                Text("Create")
+                            }
+                        }
+                    }
+                }
+            } else {
+                items(uiState.savingsPots, key = { "pot_${it.pot.id}" }) { potUi ->
+                    SavingsPotCard(
+                        potUi = potUi,
+                        currencySymbol = sym,
+                        onContribute = { amount ->
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onContributeToPot(potUi.pot, amount)
+                        },
+                        onDelete = { onDeletePot(potUi.pot.id) },
+                        modifier = Modifier.animateItem()
+                    )
+                }
+            }
+
             // 7-Day Bar Chart
-            item {
+            item(key = "chart_7d") {
                 Savings7DayChartCard(
                     bars = uiState.last7DaysSavings,
                     dailyGoal = goal,
@@ -302,12 +454,12 @@ fun SavingsScreen(
                 )
             }
 
-            item {
+            item(key = "entries_header") {
                 SectionHeader(title = "Recent Entries")
             }
 
             if (uiState.savings.isEmpty()) {
-                item {
+                item(key = "entries_empty") {
                     EmptyStateCard(
                         icon = Icons.Rounded.Savings,
                         title = stringResource(R.string.empty_savings_title),
@@ -322,6 +474,7 @@ fun SavingsScreen(
                     SavingsEntryRow(
                         entry = entry,
                         currencySymbol = sym,
+                        potName = entry.potId?.let { potNamesById[it] },
                         onDelete = { onDeleteSavings(entry.id) },
                         modifier = Modifier.animateItem()
                     )
@@ -339,6 +492,166 @@ fun SavingsScreen(
                 .testTag("savings_add_fab")
         ) {
             Icon(Icons.Rounded.Add, contentDescription = "Log daily savings")
+        }
+    }
+}
+
+private fun potIconForKey(key: String): ImageVector = when (key) {
+    "emergency" -> Icons.Rounded.HealthAndSafety
+    "travel" -> Icons.Rounded.FlightTakeoff
+    "tech" -> Icons.Rounded.Devices
+    "home" -> Icons.Rounded.Home
+    "goal" -> Icons.Rounded.Flag
+    else -> Icons.Rounded.Savings
+}
+
+@Composable
+private fun SavingsPotCard(
+    potUi: SavingsPotUi,
+    currencySymbol: String,
+    onContribute: (Double) -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val accents = LocalPulseDayAccents.current
+    val pot = potUi.pot
+    val animatedProgress by animateFloatAsState(
+        targetValue = potUi.progress,
+        animationSpec = spring(stiffness = Spring.StiffnessLow),
+        label = "pot_progress_${pot.id}"
+    )
+    val percent = (potUi.progress * 100f).toInt()
+    val goalReached = potUi.remainingAmount <= 0.01
+
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (goalReached) accents.savings.copy(alpha = 0.45f) else MaterialTheme.colorScheme.outlineVariant
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("pot_card_${pot.id}")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(accents.savings.copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = potIconForKey(pot.iconKey),
+                        contentDescription = null,
+                        tint = accents.savings,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = pot.name,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "${DateUtils.formatCurrency(potUi.savedAmount, currencySymbol)} of ${DateUtils.formatCurrency(pot.targetAmount, currencySymbol)}",
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = accents.savings.copy(alpha = if (goalReached) 0.24f else 0.14f)
+                ) {
+                    Text(
+                        text = if (goalReached) "100% ✓" else "$percent%",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = JetBrainsMonoFontFamily,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = accents.savings,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+                    )
+                }
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.testTag("pot_delete_${pot.id}")
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = "Delete ${pot.name} pot",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            LinearProgressIndicator(
+                progress = { animatedProgress },
+                color = accents.savings,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                strokeCap = StrokeCap.Round,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(7.dp)
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (goalReached) {
+                        "Goal reached!"
+                    } else {
+                        "${DateUtils.formatCurrency(potUi.remainingAmount, currencySymbol)} to go"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (goalReached) accents.savings else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton(
+                        onClick = { onContribute(10.0) },
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .height(36.dp)
+                            .testTag("pot_quick_add_10_${pot.id}")
+                    ) {
+                        Text("+${currencySymbol}10", style = MaterialTheme.typography.labelMedium)
+                    }
+                    FilledTonalButton(
+                        onClick = { onContribute(25.0) },
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        ),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier
+                            .height(36.dp)
+                            .testTag("pot_quick_add_25_${pot.id}")
+                    ) {
+                        Text("+${currencySymbol}25", style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
         }
     }
 }
@@ -433,19 +746,24 @@ private fun Savings7DayChartCard(
 private fun SavingsEntryRow(
     entry: SavingsEntryEntity,
     currencySymbol: String,
+    potName: String?,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val accents = LocalPulseDayAccents.current
-    val shape = asymmetricBentoShape(
-        leafCorner = BentoLeafCorner.TopEnd,
-        outerRadius = 22.dp,
-        leafRadius = 32.dp
-    )
+    val subtitle = buildString {
+        append(DateUtils.formatShortDate(entry.dateKey))
+        append(" • ")
+        append(entry.category)
+        if (!potName.isNullOrBlank()) {
+            append(" • ")
+            append(potName)
+        }
+    }
     Surface(
-        shape = shape,
-        color = accents.savings.copy(alpha = 0.14f),
-        border = BorderStroke(1.dp, accents.savings.copy(alpha = 0.28f)),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
@@ -454,9 +772,9 @@ private fun SavingsEntryRow(
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.background.copy(alpha = 0.78f)),
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(accents.savings.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -470,9 +788,11 @@ private fun SavingsEntryRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = entry.note, style = MaterialTheme.typography.titleSmall)
                 Text(
-                    text = "${DateUtils.formatShortDate(entry.dateKey)} • ${entry.category}",
+                    text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Text(
@@ -495,12 +815,14 @@ private fun SavingsEntryRow(
 @Composable
 private fun AddSavingsDialog(
     currencySymbol: String,
+    pots: List<SavingsPotUi>,
     onDismiss: () -> Unit,
-    onSave: (amount: Double, note: String, category: String) -> Unit
+    onSave: (amount: Double, note: String, category: String, potId: Long?) -> Unit
 ) {
     var amountText by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Daily") }
+    var selectedPotId by remember { mutableStateOf<Long?>(null) }
     val categories = listOf("Daily", "Dining", "Transport", "Shopping", "Bonus")
 
     AlertDialog(
@@ -509,7 +831,10 @@ private fun AddSavingsDialog(
             Text(text = "Log Savings", style = MaterialTheme.typography.headlineSmall)
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it },
@@ -539,16 +864,147 @@ private fun AddSavingsDialog(
                         )
                     }
                 }
+                if (pots.isNotEmpty()) {
+                    Text(
+                        text = "Assign to Pot (optional)",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        item {
+                            FilterChip(
+                                selected = selectedPotId == null,
+                                onClick = { selectedPotId = null },
+                                label = { Text("General") }
+                            )
+                        }
+                        items(pots, key = { it.pot.id }) { potUi ->
+                            FilterChip(
+                                selected = selectedPotId == potUi.pot.id,
+                                onClick = { selectedPotId = potUi.pot.id },
+                                label = { Text(potUi.pot.name) }
+                            )
+                        }
+                    }
+                }
             }
         },
         confirmButton = {
             val parsed = amountText.toDoubleOrNull()
             Button(
-                onClick = { if (parsed != null && parsed > 0) onSave(parsed, note, category) },
+                onClick = { if (parsed != null && parsed > 0) onSave(parsed, note, category, selectedPotId) },
                 enabled = parsed != null && parsed > 0,
                 modifier = Modifier.testTag("savings_save_button")
             ) {
                 Text("Add Savings")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@Composable
+private fun AddSavingsPotDialog(
+    currencySymbol: String,
+    onDismiss: () -> Unit,
+    onSave: (name: String, targetAmount: Double, initialAmount: Double, iconKey: String) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var targetText by remember { mutableStateOf("") }
+    var initialText by remember { mutableStateOf("") }
+    var iconKey by remember { mutableStateOf("emergency") }
+
+    val iconOptions = remember {
+        listOf(
+            "emergency" to "Emergency",
+            "travel" to "Travel",
+            "tech" to "Tech",
+            "home" to "Home",
+            "goal" to "Goal"
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(text = "New Savings Pot", style = MaterialTheme.typography.headlineSmall)
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Goal name") },
+                    placeholder = { Text("e.g., Emergency Fund, Summer Trip") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("pot_name_input")
+                )
+                OutlinedTextField(
+                    value = targetText,
+                    onValueChange = { targetText = it },
+                    label = { Text("Target amount ($currencySymbol)") },
+                    placeholder = { Text("500") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("pot_target_input")
+                )
+                OutlinedTextField(
+                    value = initialText,
+                    onValueChange = { initialText = it },
+                    label = { Text("Starting balance ($currencySymbol, optional)") },
+                    placeholder = { Text("0") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("pot_initial_input")
+                )
+                Text(
+                    text = "Icon",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(iconOptions) { (key, label) ->
+                        FilterChip(
+                            selected = iconKey == key,
+                            onClick = { iconKey = key },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = potIconForKey(key),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            },
+                            label = { Text(label) }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            val target = targetText.toDoubleOrNull()
+            val initial = initialText.toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
+            val valid = name.isNotBlank() && target != null && target > 0.0
+            Button(
+                onClick = {
+                    if (target != null && name.isNotBlank() && target > 0.0) {
+                        onSave(name, target, initial, iconKey)
+                    }
+                },
+                enabled = valid,
+                modifier = Modifier.testTag("pot_save_button")
+            ) {
+                Text("Create Pot")
             }
         },
         dismissButton = {
